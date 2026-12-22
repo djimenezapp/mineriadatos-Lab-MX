@@ -3,7 +3,7 @@ name: Compilar libro
 on:
   push:
     branches: [main]
-    paths: ["libro/**", "codigo/separar_capitulos.py"]
+    paths: ["libro/**", "codigo/separar_capitulos.py", ".github/workflows/compilar-libro.yml"]
   workflow_dispatch:
 
 permissions:
@@ -37,5 +37,6 @@ jobs:
             echo "Los PDF no cambiaron."
           else
             git commit -m "Actualizar apuntes en PDF"
+            git pull --rebase -X theirs origin main
             git push
           fi
