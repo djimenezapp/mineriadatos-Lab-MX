@@ -1,0 +1,18 @@
+\begin{codigo}
+F, _ = apriori(T, 0.02 * n)
+reglas = generar_reglas(F, n, 0.60)
+print(f"{len(reglas)} reglas con soporte >= 2 % y confianza >= 60 %. Las 8 de mayor lift:")
+for A, B, s, c, l in sorted(reglas, key=lambda r: -r[4])[:8]:
+    print(f"{' + '.join(A) + ' → ' + ' + '.join(B):38s} s={s:.3f}  c={c:.2f}  lift={l:.2f}")
+\end{codigo}
+\begin{salida}
+82 reglas con soporte >= 2 % y confianza >= 60 %. Las 8 de mayor lift:
+bistec + cerveza + tortilla → carbón   s=0.022  c=0.65  lift=8.72
+bistec + cerveza → carbón              s=0.029  c=0.63  lift=8.46
+toallitas → pañales                    s=0.046  c=0.64  lift=7.21
+cacahuates + refresco → papas          s=0.022  c=0.64  lift=6.58
+aguacate + carbón → bistec             s=0.022  c=0.79  lift=5.94
+carbón + cerveza + tortilla → bistec   s=0.022  c=0.75  lift=5.62
+carbón + cerveza → bistec              s=0.029  c=0.72  lift=5.40
+carbón + refresco → bistec             s=0.020  c=0.71  lift=5.34
+\end{salida}

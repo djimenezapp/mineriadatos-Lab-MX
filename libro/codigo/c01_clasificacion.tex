@@ -1,0 +1,19 @@
+\begin{codigo}
+from sklearn.tree import DecisionTreeClassifier, export_text
+from sklearn.model_selection import train_test_split
+X = tickets[["importe", "productos", "hora"]]
+y = tickets.pago
+Xe, Xp, ye, yp = train_test_split(X, y, test_size=0.3, stratify=y, random_state=1)
+arbol = DecisionTreeClassifier(max_depth=1, random_state=1).fit(Xe, ye)
+print(export_text(arbol, feature_names=list(X.columns)))
+print(f"Exactitud en prueba: {arbol.score(Xp, yp):.3f}   "
+      f"clase mayoritaria: {(yp == ye.mode()[0]).mean():.3f}")
+\end{codigo}
+\begin{salida}
+|--- importe <= 395.50
+|   |--- class: efectivo
+|--- importe >  395.50
+|   |--- class: tarjeta
+
+Exactitud en prueba: 0.699   clase mayoritaria: 0.561
+\end{salida}

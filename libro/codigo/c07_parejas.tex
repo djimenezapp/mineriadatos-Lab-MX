@@ -1,0 +1,47 @@
+\begin{codigo}
+import pathlib
+from itertools import combinations
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+ventas = pd.read_csv(ruta if ruta.exists() else URL)
+canasta = pd.crosstab(ventas.ticket, ventas["producto"]).astype(bool)
+
+def tabla_parejas(M):
+    n, X = len(M), M.to_numpy().astype(int)
+    C, filas = X.T @ X, []
+    for i, j in combinations(range(X.shape[1]), 2):
+        if C[i, i] and C[j, j]:
+            filas.append({"A": M.columns[i], "B": M.columns[j], "a": C[i, i], "b": C[j, j],
+                          "ab": C[i, j], **medidas(n, C[i, i], C[j, j], C[i, j])})
+    return pd.DataFrame(filas)
+
+P = tabla_parejas(canasta)
+cols = ["A", "B", "soporte", "lift", "chi2", "coseno", "Kulc", "RI"]
+for orden in ["soporte", "lift", "Kulc"]:
+    print(f"\nPrimeras 4 por {orden}")
+    print(P.nlargest(4, orden)[cols].round(3).to_string(index=False))
+\end{codigo}
+\begin{salida}
+
+Primeras 4 por soporte
+       A        B  soporte  lift    chi2  coseno  Kulc    RI
+jitomate tortilla    0.149 1.841 463.604   0.523 0.541 0.341
+  frijol tortilla    0.146 1.624 294.572   0.488 0.498 0.267
+ cebolla tortilla    0.145 1.988 563.761   0.537 0.564 0.405
+refresco tortilla    0.108 1.353  80.867   0.383 0.396 0.319
+
+Primeras 4 por lift
+         A           B  soporte  lift     chi2  coseno  Kulc    RI
+   pañales   toallitas    0.046 7.211 1177.675   0.579 0.582 0.148
+detergente  suavizante    0.059 5.320 1038.104   0.560 0.568 0.227
+      atún pan de caja    0.043 5.053  681.166   0.466 0.474 0.240
+cacahuates       papas    0.035 4.932  528.383   0.417 0.421 0.175
+
+Primeras 4 por Kulc
+         A          B  soporte  lift     chi2  coseno  Kulc    RI
+   pañales  toallitas    0.046 7.211 1177.675   0.579 0.582 0.148
+detergente suavizante    0.059 5.320 1038.104   0.560 0.568 0.227
+   cebolla   tortilla    0.145 1.988  563.761   0.537 0.564 0.405
+  jitomate   tortilla    0.149 1.841  463.604   0.523 0.541 0.341
+\end{salida}

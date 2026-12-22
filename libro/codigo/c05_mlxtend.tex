@@ -1,0 +1,10 @@
+\begin{codigo}
+from mlxtend.frequent_patterns import apriori as apriori_mx, association_rules
+canasta = pd.crosstab(ventas.ticket, ventas["producto"]).astype(bool)
+fx = apriori_mx(canasta, min_support=0.02, use_colnames=True)
+rx = association_rules(fx, metric="confidence", min_threshold=0.60)
+print(f"mlxtend: {len(fx)} conjuntos y {len(rx)} reglas;  nuestro código: {len(F)} y {len(reglas)}")
+\end{codigo}
+\begin{salida}
+mlxtend: 278 conjuntos y 82 reglas;  nuestro código: 278 y 82
+\end{salida}

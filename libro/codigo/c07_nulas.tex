@@ -1,0 +1,13 @@
+\begin{codigo}
+filas = []
+for n in [1_000, 10_000, 100_000]:
+    r = medidas(n, 200, 200, 100)
+    filas.append({"n": n, **{k: r[k] for k in ["lift", "chi2", "coseno", "Kulc"]}})
+print(pd.DataFrame(filas).round(2).to_string(index=False))
+\end{codigo}
+\begin{salida}
+     n  lift     chi2  coseno  Kulc
+  1000   2.5   140.62     0.5   0.5
+ 10000  25.0  2399.00     0.5   0.5
+100000 250.0 24899.90     0.5   0.5
+\end{salida}

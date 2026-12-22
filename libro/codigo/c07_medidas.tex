@@ -1,0 +1,26 @@
+\begin{codigo}
+import numpy as np
+import pandas as pd
+def medidas(n, a, b, ab):
+    """n: tickets; a, b: tickets con A y con B; ab: tickets con ambos."""
+    pa, pb, pab = a / n, b / n, ab / n
+    conf = pab / pa
+    return {"soporte": pab, "confianza": conf, "lift": conf / pb,
+            "leverage": pab - pa * pb,
+            "convicción": (1 - pb) / (1 - conf) if conf < 1 else np.inf,
+            "chi2": n * (pab - pa * pb) ** 2 / (pa * pb * (1 - pa) * (1 - pb)),
+            "coseno": pab / np.sqrt(pa * pb), "Kulc": (pab / pa + pab / pb) / 2,
+            "RI": abs(pa - pb) / (pa + pb - pab)}
+print(pd.Series(medidas(1000, 400, 700, 240)).round(3).to_string())
+\end{codigo}
+\begin{salida}
+soporte        0.240
+confianza      0.600
+lift           0.857
+leverage      -0.040
+convicción     0.750
+chi2          31.746
+coseno         0.454
+Kulc           0.471
+RI             0.349
+\end{salida}

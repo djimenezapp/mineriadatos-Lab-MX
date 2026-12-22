@@ -1,0 +1,176 @@
+\chapter{Introducción a la minería de datos}
+\begin{objetivos}
+\item Definir la minería de datos y ubicarla dentro del proceso de descubrimiento de conocimiento.
+\item Distinguir sus tareas descriptivas y predictivas, y reconocer cuál responde a cada pregunta.
+\item Identificar los tipos de datos que se pueden minar.
+\item Decidir cuándo un patrón es interesante y cuándo puede ser producto del azar.
+\item Reconocer los límites técnicos, legales y éticos de un proyecto de minería.
+\end{objetivos}
+
+\section{Muchos datos, pocas respuestas}
+Una tienda registra cada venta para cobrar, surtir y facturar. Al cabo de tres meses tiene miles de tickets. El gerente puede consultar cuánto vendió ayer o cuántas piezas de arroz quedan: son preguntas que ya sabe formular y que una consulta SQL contesta. Otras son distintas: ¿qué productos se compran juntos?, ¿hay tipos de compra que no se habían distinguido?, ¿qué tickets son extraños? En ellas no se busca un dato, sino una \emph{regularidad} que nadie ha escrito de antemano.
+
+\begin{ideaclave}
+La \textbf{minería de datos} es la extracción de patrones válidos, novedosos, potencialmente útiles y comprensibles a partir de grandes volúmenes de datos.
+\end{ideaclave}
+
+La definición, adaptada de Fayyad, Piatetsky-Shapiro y Smyth~\cite{fayyad}, contiene cuatro exigencias. \emph{Válido}: el patrón se sostiene en datos nuevos. \emph{Novedoso}: no era obvio. \emph{Útil}: sirve para decidir algo. \emph{Comprensible}: una persona puede entenderlo y discutirlo. Un resultado que falla en alguna de ellas quizá sea un cálculo correcto, pero no es un hallazgo.
+
+No toda operación con datos es minería. Buscar el teléfono de un cliente es una consulta; sumar las ventas por mes es un reporte; aplicar una fórmula conocida es un cálculo.
+
+\subsection{De dónde viene}
+La disciplina se formó donde se cruzan las bases de datos, la estadística y el aprendizaje automático. En 1989 se realizó el primer taller sobre descubrimiento de conocimiento en bases de datos, que en 1995 se convirtió en la conferencia internacional KDD. En 1993 y 1994 aparecieron los trabajos que plantearon y resolvieron el problema de las reglas de asociación~\cite{ais,apriori}. En 2006, la conferencia ICDM eligió los diez algoritmos más influyentes del área~\cite{top10}: C4.5, K-Means, máquinas de soporte vectorial, Apriori, EM, PageRank, AdaBoost, K vecinos más cercanos, Naive Bayes y CART. Casi todos aparecen en este libro.
+
+De la estadística, la minería toma la inferencia; del aprendizaje automático, los modelos; de las bases de datos, la preocupación por la escala. Con la primera tiene una diferencia de enfoque importante: el estadístico suele diseñar la recolección para responder una hipótesis, mientras que el minero trabaja con datos recolectados para otro fin y genera las hipótesis a partir de ellos. Esa libertad tiene un costo, que se estudia en la sección~\ref{sec:azar}.
+
+\section{El proceso de descubrimiento}
+El algoritmo es solo una etapa del proceso conocido como KDD (\emph{Knowledge Discovery in Databases}), que muestra la figura~\ref{fig:kdd}.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figuras/f01_kdd}\caption{Etapas del descubrimiento de conocimiento. Arriba de cada etapa se indica lo que entrega.}\label{fig:kdd}\end{figure}
+
+\begin{table}[htbp]\centering\small
+\caption{Qué se decide en cada etapa, con el ejemplo de la tienda.}
+\begin{tabularx}{\linewidth}{lYY}\toprule
+Etapa & Decisión & En la tienda\\\midrule
+Selección e integración & Qué datos y de qué fuentes & Tickets de tres sucursales en un trimestre\\
+Limpieza y transformación & Qué es un objeto y qué atributos lo describen & Un ticket por renglón; importe y número de productos\\
+Minería & Qué tarea y qué algoritmo & Asociación con Apriori\\
+Evaluación & Qué patrones valen la pena & Filtrar por medidas de interés y validar\\
+Uso & Qué cambia con lo aprendido & Acomodo de anaqueles, promociones\\\bottomrule
+\end{tabularx}\end{table}
+
+Las metodologías de proyecto, como CRISP-DM, agregan al inicio la comprensión del negocio y al final el despliegue; se describen en el capítulo~2 de \emph{Ciencia de Datos con Python}~\cite{jimenezcd}.
+
+\cod{01_datos}{Los tickets simulados de la cadena de abarrotes.}
+
+Cada renglón es un producto dentro de un ticket. Para estudiar compras, el objeto de interés es el ticket, así que hay que agregar. Es la primera transformación, y cambia las preguntas posibles.
+
+\cod{01_tickets}{De renglones de venta a tickets.}
+
+El ticket típico tiene 4 productos y un importe de \$249. La desviación estándar del importe (\$442.6) supera a la media (\$312.4), y el máximo es de casi \$15\,000: hay algunas compras muy distintas del resto.
+
+\section{Sobre qué datos se trabaja}
+\begin{itemize}
+\item \textbf{Relacionales y bodegas de datos:} tablas y cubos multidimensionales (capítulos 2 a 4).
+\item \textbf{Transaccionales:} cada registro es un \emph{conjunto} de artículos, como los tickets (Parte~II).
+\item \textbf{Flujos:} datos que llegan sin parar y no se pueden guardar completos, como el tráfico de una red (capítulo~19).
+\item \textbf{Series y secuencias:} el orden importa, como en los signos vitales, las visitas a un sitio o el ADN (capítulos 20 a 22).
+\item \textbf{Grafos y redes:} importa quién se conecta con quién (capítulos 23 a 25).
+\item \textbf{Espaciales, multimedia, texto y web:} tienen ubicación, forma o lenguaje (capítulos 26 y 27).
+\end{itemize}
+
+\section{Qué se puede encontrar}
+Las tareas \emph{descriptivas} resumen lo que hay en los datos; las \emph{predictivas} usan lo observado para estimar un valor desconocido. A continuación se recorren cinco tareas con los mismos tickets.
+
+\subsection{Caracterización y discriminación}
+Caracterizar es describir un grupo; discriminar, compararlo con otro. ¿En qué se distinguen las compras de fin de semana?
+
+\cod{01_descripcion}{Porcentaje de tickets con cada producto, entre semana y en fin de semana (los tres con mayor razón y los dos con menor).}
+
+El carbón aparece en 14.9\,\% de los tickets de fin de semana y en 4.5\,\% de los demás: 3.29 veces más. Limón y cerveza lo acompañan. En cambio, el pan de caja y el atún, propios del \emph{lunch}, son más comunes entre semana.
+
+\subsection{Asociación}
+Una \emph{regla de asociación} $A\Rightarrow B$ afirma que los tickets con $A$ suelen contener también $B$. Se mide con tres cantidades que se estudian a fondo en la Parte~II:
+\[
+\text{soporte}=P(A\cap B),\qquad \text{confianza}=P(B\mid A),\qquad \text{lift}=\frac{P(B\mid A)}{P(B)}.
+\]
+
+\cod{01_asociacion}{Soporte, confianza y lift de la regla carbón $\Rightarrow$ bistec.}
+
+\begin{interpretacion}Seis de cada diez tickets con carbón llevan bistec, cuando en el total lo lleva el 13.4\,\%. El lift indica que la presencia de carbón multiplica por 4.5 la proporción de tickets con bistec. La regla no dice que comprar carbón \emph{cause} la compra de carne: ambas se deben a que alguien va a hacer una carne asada.\end{interpretacion}
+
+\subsection{Clasificación y predicción}
+Clasificar es asignar una etiqueta conocida a un objeto nuevo; si lo que se estima es un número, se habla de predicción numérica o regresión. ¿Se puede anticipar si un ticket se paga con tarjeta?
+
+\cod{01_clasificacion}{Árbol de decisión de un solo nivel para la forma de pago.}
+
+El árbol eligió por sí mismo el atributo y el punto de corte: por arriba de \$395.50 predice tarjeta. Acierta en 69.9\,\% de los tickets de prueba. Ese número solo tiene sentido junto a su referencia: decir siempre ``efectivo'' acierta en 56.1\,\%.
+
+\subsection{Agrupamiento}
+El agrupamiento forma grupos de objetos parecidos \emph{sin} etiquetas previas. Aquí se usan la hora y el logaritmo del importe, en escala estándar para que ambas pesen lo mismo.
+
+\cod{01_agrupamiento}{Tres grupos de tickets con K-Means.}
+
+Aparecen compras matutinas de alrededor de \$290, compras vespertinas de alrededor de \$320 y compras rápidas de unos dos productos. El algoritmo entrega números; los nombres los pone quien analiza. Además, el número de grupos se fijó en tres: con cuatro la historia sería otra (Parte~IV).
+
+\subsection{Valores atípicos}
+Un valor atípico se aparta del comportamiento general. Puede ser un error, un fraude o un caso legítimo pero raro. A veces es justo lo que se busca.
+
+\cod{01_atipicos}{Búsqueda de tickets atípicos con tres atributos.}
+
+\begin{interpretacion}Con el importe se detectan 4 tickets y con el número de piezas, 5. El atributo construido, \emph{piezas por producto}, separa 17: tres cuartas partes de los tickets tienen a lo más 1.5 piezas por producto, y esos 17 tienen más de 5. Son las compras de mayoreo que se agregaron a la simulación. El algoritmo era casi irrelevante; lo que faltaba era el atributo adecuado.\end{interpretacion}
+
+\begin{table}[htbp]\centering\small
+\caption{Tareas de la minería de datos y dónde se estudian.}
+\begin{tabularx}{\linewidth}{lYl}\toprule
+Tarea & Pregunta que responde & Dónde\\\midrule
+Caracterización & ¿Cómo es este grupo y en qué difiere de otro? & Parte I\\
+Asociación & ¿Qué aparece junto? & Parte II\\
+Clasificación y predicción & ¿A qué clase pertenece?, ¿cuánto valdrá? & Parte III\\
+Agrupamiento & ¿Qué grupos naturales hay? & Parte IV\\
+Valores atípicos & ¿Qué no encaja? & Parte IV\\
+Evolución y secuencias & ¿Qué sigue a qué?, ¿cómo cambia? & Parte V\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{¿Son interesantes todos los patrones?}
+Un algoritmo puede devolver miles de patrones, y la mayoría no sirve. Para juzgarlos hay dos tipos de criterio. Los \textbf{objetivos} se calculan con los datos: soporte, confianza, lift o exactitud. Los \textbf{subjetivos} dependen de quien los usa: que el patrón sea inesperado, que permita actuar o que confirme una sospecha. ``Los tickets con pañales suelen llevar toallitas'' puede tener medidas excelentes y no decirle nada nuevo al gerente.
+
+\subsection{Patrones que produce el azar}\label{sec:azar}
+Quien busca entre muchos patrones encuentra algunos aunque no exista ninguno.
+
+\begin{amano}
+Una tienda vende 100 productos y se prueba la asociación de cada pareja con un nivel de significancia de 5\,\%. El número de parejas es
+\[
+\binom{100}{2}=\frac{100\times 99}{2}=4\,950.
+\]
+Si los productos fueran totalmente independientes, se esperarían $4\,950\times0.05=247.5$ parejas ``significativas'', todas falsas. La corrección de Bonferroni exige $p<0.05/4\,950=0.0000101$ a cada prueba; con ello, la probabilidad de que aparezca \emph{alguna} falsa es de a lo más 5\,\%.
+\end{amano}
+
+\cod{01_azar}{Asociaciones falsas en 100 productos independientes generados al azar.}
+
+La simulación da 232 asociaciones falsas, cerca de las 247.5 esperadas, y ninguna sobrevive a la corrección. Hay tres defensas: corregir por el número de pruebas, validar en datos que no se usaron en la búsqueda y contrastar con lo que se sabe del problema. El capítulo~7 las aplica a las reglas de asociación.
+
+\section{Retos}
+\begin{itemize}
+\item \textbf{Escala.} Un método que compara todos los pares de objetos es viable con mil, no con cien millones. Muchos algoritmos de este libro son, en el fondo, formas ingeniosas de \emph{no} revisar todo.
+\item \textbf{Dimensión.} Con muchos atributos los objetos quedan casi igual de lejos unos de otros, y el número de patrones posibles crece de manera exponencial.
+\item \textbf{Calidad.} Los registros incompletos, duplicados o sesgados producen patrones de la captura, no del fenómeno.
+\item \textbf{Interpretación.} Asociación no es causa. Para afirmar que una acción produce un efecto se necesita un experimento o un diseño causal.
+\item \textbf{Privacidad.} Combinar fuentes inofensivas puede revelar información sensible: una secuencia de compras puede delatar un padecimiento o un embarazo.
+\end{itemize}
+
+\begin{enmexico}
+La Ley Federal de Protección de Datos Personales en Posesión de los Particulares, publicada el 20 de marzo de 2025~\cite{lfpdppp}, regula el uso que las empresas hacen de los datos personales. Antes de minar datos de clientes o pacientes conviene revisar para qué se recabaron según el aviso de privacidad, si se necesita un nuevo consentimiento y si el análisis puede hacerse con datos disociados. Las dependencias públicas se rigen por su propia ley. Este recuadro es una orientación general, no una asesoría legal.
+\end{enmexico}
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Empezar por el algoritmo y no por la pregunta.
+\item Reportar la exactitud de un clasificador sin compararla con la clase mayoritaria.
+\item Presentar como hallazgo una regla que cualquier empleado ya conocía.
+\item Evaluar un patrón con los mismos datos en que se encontró.
+\item Leer una asociación como si fuera una causa.
+\end{itemize}
+
+\section{Resumen}
+La minería de datos busca patrones válidos, novedosos, útiles y comprensibles, y es una etapa del proceso de descubrimiento de conocimiento. Sus tareas principales son caracterizar, asociar, clasificar o predecir, agrupar y detectar valores atípicos. Elegir el objeto y los atributos influye tanto como elegir el algoritmo. Como se exploran muchísimos patrones, algunos parecerán interesantes por azar, y evaluarlos es parte del trabajo.
+
+\section{Ejercicios}
+\subsection*{A mano}
+\begin{enumerate}
+\item Indique qué tarea de minería responde a cada pregunta: (a) ¿Qué alumnos podrían abandonar la carrera? (b) ¿Qué materias suelen reprobarse juntas? (c) ¿Qué perfiles de pacientes hay en una clínica? (d) ¿Qué recibo de luz tiene un consumo extraño? (e) ¿Cuántos pasajeros usarán mañana una estación?
+\item Diga si cada actividad es minería de datos y por qué: (a) obtener el promedio de un grupo; (b) descubrir que las fallas de una máquina siguen a un cambio de turno; (c) buscar los expedientes de una fecha.
+\item De 2\,000 tickets, 300 tienen pañales, 240 toallitas y 180 ambos. Calcule el soporte, la confianza y el lift de pañales $\Rightarrow$ toallitas.
+\item Se prueban todas las parejas de 60 productos con nivel de 1\,\%. ¿Cuántas parejas hay?, ¿cuántas falsas se esperan si todas son independientes?, ¿qué nivel usaría Bonferroni para un error global de 5\,\%?
+\item En un conjunto de importes, $Q_1=150$ y $Q_3=400$. Calcule las cercas superiores de Tukey con 1.5 y 3 rangos intercuartílicos. ¿Cómo clasifica un importe de \$900?
+\item Proponga un proyecto de minería en su escuela o trabajo. Indique el objeto, tres atributos, la tarea y un riesgo de privacidad.
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Repita la caracterización comparando la sucursal Coyoacán con las otras dos.
+\item Calcule el lift de las parejas cerveza--papas, cerveza--pañales y café--azúcar.
+\item Agregue la sucursal como atributo del árbol y permita tres niveles. ¿Mejora la exactitud en prueba?
+\item Repita el agrupamiento con $k=2,\dots,6$ y compare la silueta. ¿Qué valor elegiría?
+\item En la simulación de productos independientes, cambie el número de tickets a 10\,000. ¿Cambia el número de asociaciones falsas? Explique.
+\end{enumerate}
+\material{01\_introduccion\_a\_la\_mineria\_de\_datos.ipynb}

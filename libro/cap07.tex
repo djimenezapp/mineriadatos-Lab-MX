@@ -1,0 +1,185 @@
+\chapter{Evaluación de reglas: medidas de interés y significancia}
+\begin{objetivos}
+\item Reconocer reglas engañosas con soporte y confianza altos.
+\item Calcular lift, leverage, convicción, $\chi^2$, coseno y Kulczynski a partir de cuatro conteos.
+\item Explicar qué es una medida invariante a las transacciones nulas y cuándo importa.
+\item Detectar una paradoja de Simpson al separar los datos por grupos.
+\item Controlar los hallazgos falsos con correcciones, permutaciones y validación.
+\end{objetivos}
+
+\section{Una regla fuerte puede engañar}
+Los capítulos anteriores encuentran reglas que cumplen un soporte y una confianza mínimos, llamadas \emph{reglas fuertes}. Fuerte no significa interesante.
+
+\begin{amano}
+De 1\,000 tickets, 400 tienen papas, 700 refresco y 240 ambos. La regla papas $\Rightarrow$ refresco tiene
+\[
+\text{soporte}=\frac{240}{1\,000}=0.24,\qquad \text{confianza}=\frac{240}{400}=0.60.
+\]
+Parece buena. Pero el refresco está en 70\,\% de \emph{todos} los tickets: entre quienes llevan papas es \textbf{menos} común (60\,\%). La asociación es negativa:
+\[
+\text{lift}=\frac{0.60}{0.70}=0.857<1.
+\]
+\end{amano}
+
+La confianza no toma en cuenta la frecuencia del consecuente. Un artículo muy común produce reglas de confianza alta con casi cualquier antecedente.
+
+\section{La tabla de contingencia}
+Todas las medidas de una regla $A\Rightarrow B$ salen de cuatro conteos:
+
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+ & con refresco ($B$) & sin refresco & Total\\\midrule
+con papas ($A$) & 240 & 160 & 400\\
+sin papas & 460 & 140 & 600\\\midrule
+Total & 700 & 300 & 1\,000\\\bottomrule
+\end{tabular}\end{center}
+
+\begin{table}[htbp]\centering\small
+\caption{Medidas de interés. Se abrevia $P(AB)$ por $P(A\cap B)$. La última columna indica si la medida cambia al agregar tickets sin $A$ ni $B$.}\label{tab:medidas}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\linewidth}{llYc}\toprule
+Medida & Fórmula & Lectura & ¿Cambia?\\\midrule
+Lift & $\frac{P(AB)}{P(A)P(B)}$ & 1: independencia; mayor que 1: aparecen juntos más de lo esperado & Sí\\
+Leverage & $P(AB)-P(A)P(B)$ & Exceso sobre lo esperado, en proporción de tickets & Sí\\
+Convicción & $\frac{1-P(B)}{1-P(B\mid A)}$ & Cuánto más fallaría la regla si $A$ y $B$ fueran independientes & Sí\\
+$\chi^2$ & $\frac{n[P(AB)-P(A)P(B)]^2}{P(A)P(B)P(\bar A)P(\bar B)}$ & Evidencia contra la independencia; crece con $n$ & Sí\\
+Coseno & $\frac{P(AB)}{\sqrt{P(A)P(B)}}$ & De 0 a 1; media geométrica de las dos confianzas & No\\
+Kulczynski & $\frac12[P(B\mid A)+P(A\mid B)]$ & De 0 a 1; media aritmética de las dos confianzas & No\\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{amano}
+Con los datos de papas y refresco, donde $P(A)P(B)=0.4\times0.7=0.28$:
+\[
+\begin{aligned}
+\text{leverage}&=0.24-0.28=-0.04\\
+\text{convicción}&=\frac{0.30}{0.40}=0.75\\
+\chi^2&=\frac{1\,000\times(-0.04)^2}{0.4\times0.7\times0.6\times0.3}=31.75\\
+\text{Kulc}&=\tfrac12\left(\tfrac{240}{400}+\tfrac{240}{700}\right)=0.471
+\end{aligned}
+\]
+El leverage equivale a 40 tickets menos de lo esperado. Como 31.75 supera por mucho el valor crítico de 3.84 (un grado de libertad, 5\,\%), hay evidencia de asociación. La $\chi^2$ no dice de qué signo es: para eso se mira el lift.
+\end{amano}
+
+\cod{07_medidas}{Medidas de interés a partir de cuatro conteos.}
+
+\section{Las transacciones nulas}
+En una tienda grande, la mayoría de los tickets no contiene ni $A$ ni $B$. Se llaman \emph{transacciones nulas}. ¿Deberían influir en la relación entre $A$ y $B$?
+
+\cod{07_nulas}{Los mismos 200, 200 y 100 tickets dentro de bases de distinto tamaño.}
+
+\begin{interpretacion}En los tres casos la mitad de los tickets con $A$ tiene $B$ y viceversa. El lift va de 2.5 a 250 únicamente porque se agregaron tickets ajenos. Si la base tuviera solo los 300 tickets que contienen $A$ o $B$, el lift sería $100\times300/(200\times200)=0.75$ y se concluiría lo contrario. El coseno y Kulczynski no se mueven de 0.5.\end{interpretacion}
+
+Una medida que no cambia se llama \textbf{invariante a las transacciones nulas}~\cite{tanmed,wukulc}. Es preferible cuando el tamaño de la base es arbitrario, por ejemplo, al comparar sucursales o periodos muy distintos. El lift sigue siendo útil cuando el total sí tiene significado, como en una muestra representativa de clientes o pacientes.
+
+Un valor de Kulczynski cercano a 0.5 es ambiguo: puede venir de dos confianzas medianas o de una muy alta y otra muy baja. Para distinguirlos se usa la \textbf{razón de desequilibrio}
+\[
+\text{RI}(A,B)=\frac{|P(A)-P(B)|}{P(A)+P(B)-P(AB)},
+\]
+que vale 0 si $A$ y $B$ son igual de frecuentes y se acerca a 1 si uno es mucho más común.
+
+\section{Las parejas de la tienda}
+\cod{07_parejas}{Las mejores parejas según tres medidas.}
+
+\begin{interpretacion}El soporte favorece a la tortilla, que está en muchísimos tickets. El lift destaca parejas más específicas: pañales con toallitas, detergente con suavizante. Kulczynski combina ambos tipos. Ninguna lista es la correcta: el soporte interesa para el surtido; el lift, para descubrir relaciones; Kulczynski, para encontrar productos que se implican mutuamente.\end{interpretacion}
+
+\subsection{Cerveza y pañales}
+Desde los años noventa se repite que una cadena descubrió que los pañales y la cerveza se compraban juntos y acomodó sus anaqueles en consecuencia. La anécdota sirve para explicar la idea, pero suele contarse sin una fuente que documente ese cambio de acomodo. En nuestros datos simulados se puede comprobar:
+
+\cod{07_mito}{Cerveza y pañales en los tickets simulados.}
+
+Hay 44 tickets con ambos, así que un informe con soporte de 1\,\% los incluiría. Sin embargo, el lift es menor que 1 y $\chi^2=1.83$ no alcanza 3.84: no hay evidencia de asociación.
+
+\section{La paradoja de Simpson}
+Una asociación puede invertirse al separar los datos por grupos~\cite{simpson}.
+
+\begin{amano}
+Se evalúa si un cupón favorece la compra de café en dos sucursales:
+\begin{center}\small
+\begin{tabular}{lcc}\toprule
+ & Con cupón & Sin cupón\\\midrule
+Centro & $18/20=0.90$ & $64/80=0.80$\\
+Coyoacán & $24/80=0.30$ & $4/20=0.20$\\\midrule
+Total & $42/100=0.42$ & $68/100=0.68$\\\bottomrule
+\end{tabular}\end{center}
+En \emph{cada} sucursal, el café es más común con cupón. En el total ocurre lo contrario. La razón: el café se vende mucho más en Centro, pero 80 de los 100 cupones se repartieron en Coyoacán.
+\end{amano}
+
+\cod{07_simpson}{El mismo cálculo con pandas.}
+
+La sucursal es una \emph{variable de confusión}: se relaciona con el cupón y con el café. No existe una medida de interés que lo advierta. Hay que preguntarse qué variables podrían influir en ambos lados de la regla y revisar los subgrupos. En salud, donde la edad se relaciona con casi todo, es un paso obligado.
+
+\section{¿Patrón o casualidad?}
+La minería evalúa cientos o miles de reglas, y el capítulo~1 mostró que algunas parecerán significativas por azar. Hay tres remedios.
+
+\subsection{Corregir por comparaciones múltiples}
+La prueba exacta de Fisher da la probabilidad $p$ de observar al menos tantos tickets conjuntos si $A$ y $B$ fueran independientes. Con muchas pruebas se ajusta el criterio:
+\begin{itemize}
+\item \textbf{Bonferroni} divide el nivel entre el número de pruebas $m$. Controla la probabilidad de cometer \emph{algún} error y es muy estricto.
+\item \textbf{Benjamini--Hochberg}~\cite{bh} controla la \emph{proporción} esperada de hallazgos falsos. Ordena los valores $p_{(1)}\le\dots\le p_{(m)}$, busca el mayor $k$ tal que $p_{(k)}\le \frac{k}{m}q$ y acepta los primeros $k$.
+\end{itemize}
+
+\cod{07_significancia}{Parejas significativas con tres criterios.}
+
+De las 496 parejas se esperarían unas 25 falsas sin corregir ($496\times0.05=24.8$). Con Benjamini--Hochberg quedan 125; con Bonferroni, 112. Aquí las diferencias son pequeñas porque las asociaciones que se simularon son intensas.
+
+\begin{nota}
+El número de pruebas debe incluir \emph{todas} las reglas que se exploraron, no solo las que se muestran. Si se miraron 5\,000 y se reportan 10, la corrección es sobre 5\,000~\cite{webb}.
+\end{nota}
+
+\subsection{Pruebas de permutación}
+Otra opción es construir el azar. Se barajan los valores de cada producto por separado: así se conserva cuántas veces se vende cada uno, pero se rompe toda relación entre ellos. Se repite muchas veces y se anota el lift más alto de cada repetición. Ese es el lift que se puede obtener \emph{sin que haya nada}.
+
+\cod{07_permutacion}{Umbral de lift obtenido con 200 permutaciones.}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\linewidth]{figuras/f07_permutacion}\caption{Lift de las 279 parejas con soporte de al menos 1\,\%. Las que están a la derecha de la línea superan lo que produce el azar.}\end{figure}
+
+\begin{interpretacion}Un lift de 1.3 en una pareja de productos poco comunes puede deberse al azar: el umbral, para parejas con soporte de al menos 1\,\%, es 1.59. Lo superan 97 parejas. Son menos que las 125 del criterio anterior porque responden preguntas distintas: una asociación pequeña entre productos muy vendidos puede ser real, y por eso significativa, sin ser grande. Significancia no es magnitud.\end{interpretacion}
+
+\subsection{Validar en otros datos}
+El remedio más sencillo de explicar: buscar las reglas en una parte de los datos y medirlas en otra.
+
+\cod{07_validacion}{Las diez parejas de mayor lift en una mitad, medidas en la otra.}
+
+Las diez se sostienen. Algunas bajan, como carbón y limón (de 4.00 a 3.21): al elegir las más altas se eligen también las que tuvieron suerte, un efecto llamado \emph{regresión a la media}. Por eso el valor que se reporta debe ser el de validación. Si los datos tienen fecha, es mejor separar por tiempo: buscar en los primeros meses y validar en los últimos.
+
+\section{Cómo presentar un conjunto de reglas}
+\begin{enumerate}
+\item Filtrar por soporte (cuántos casos) y por una medida de asociación, no solo por confianza.
+\item Eliminar las redundantes: si una regla más general tiene la misma confianza, se queda la general.
+\item Verificar su significancia y validar.
+\item Revisar subgrupos en busca de variables de confusión.
+\item Mostrar pocas, con sus conteos: ``63 de cada 100 tickets con bistec y cerveza llevan carbón; en el total son 7 u 8 de cada 100''.
+\item Discutirlas con quien conoce el negocio antes de llamarlas hallazgos.
+\end{enumerate}
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Ordenar las reglas solo por confianza.
+\item Ordenarlas solo por lift: los primeros lugares los ocupan combinaciones con muy pocos casos.
+\item Interpretar una $\chi^2$ grande como una asociación fuerte, cuando puede deberse a que $n$ es grande.
+\item Comparar el lift de dos bases de tamaño muy distinto.
+\item Corregir solo por las reglas que se van a reportar.
+\end{itemize}
+
+\section{Resumen}
+La confianza ignora qué tan común es el consecuente, por lo que se complementa con medidas de asociación. El lift y la $\chi^2$ dependen de las transacciones nulas; el coseno y Kulczynski, no. Una asociación puede invertirse al separar por grupos. Como se exploran muchas reglas, hay que corregir, comparar con permutaciones o validar en datos nuevos.
+
+\section{Ejercicios}
+\subsection*{A mano}
+\begin{enumerate}
+\item De 2\,000 tickets, 500 contienen $A$, 400 contienen $B$ y 150 ambos. Calcule soporte, confianza, lift, leverage, convicción, $\chi^2$, Kulczynski y razón de desequilibrio.
+\item Se agregan 8\,000 tickets sin $A$ ni $B$ a los del ejercicio anterior. Recalcule el lift y Kulczynski.
+\item Demuestre que el coseno es la media geométrica de $P(B\mid A)$ y $P(A\mid B)$, y que no depende de $n$.
+\item Una promoción se aplicó así. Norte: con promoción compraron 10 de 20; sin ella, 32 de 80. Sur: con promoción, 8 de 80; sin ella, 1 de 20. ¿La promoción se asocia con más compras? Analice por zona y en total.
+\item Cinco reglas tienen valores $p$ de 0.001, 0.012, 0.021, 0.040 y 0.300. ¿Cuáles acepta Bonferroni con 5\,\%? ¿Y Benjamini--Hochberg con $q=0.05$?
+\item ¿Cuánto vale la convicción cuando la confianza es 1? ¿Y cuando $A$ y $B$ son independientes?
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Extienda las medidas a las 82 reglas del capítulo~5. ¿Cuántas tienen lift menor que 1.5?
+\item Repita la validación con soporte mínimo de 0.2\,\%. ¿Qué pasa con el lift al cambiar de mitad?
+\item Calcule el lift de cerveza y limón por separado para entre semana y fin de semana. ¿Hay confusión?
+\item Escriba una función que elimine las reglas redundantes: una regla sobra si existe otra con el mismo consecuente, un antecedente contenido en el suyo y confianza igual o mayor.
+\item Divida los tickets por fecha (dos primeros meses y el último) y valide las diez mejores parejas.
+\end{enumerate}
+\material{07\_evaluacion\_de\_reglas\_medidas\_de\_interes\_y\_significancia.ipynb}

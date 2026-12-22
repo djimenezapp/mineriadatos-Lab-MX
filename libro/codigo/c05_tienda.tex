@@ -1,0 +1,23 @@
+\begin{codigo}
+import pathlib
+import pandas as pd
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+ventas = pd.read_csv(ruta if ruta.exists() else URL)
+T = [set(g) for _, g in ventas.groupby("ticket")["producto"]]
+n, m = len(T), ventas["producto"].nunique()
+print(f"n = {n} tickets, m = {m} productos, conjuntos posibles = {2**m - 1:,}")
+print("minsup  candidatos  frecuentes  tamaño máx.")
+for s in [0.05, 0.02, 0.01, 0.005]:
+    F, rev = apriori(T, s * n)
+    print(f"{s:6.3f} {rev:11d} {len(F):11d} {max(map(len, F)):12d}")
+\end{codigo}
+\begin{salida}
+n = 4000 tickets, m = 32 productos, conjuntos posibles = 4,294,967,295
+minsup  candidatos  frecuentes  tamaño máx.
+ 0.050         554          72            3
+ 0.020         926         278            4
+ 0.010        2155         741            5
+ 0.005        5489        1819            6
+\end{salida}

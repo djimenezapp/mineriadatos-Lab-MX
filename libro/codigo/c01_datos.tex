@@ -1,0 +1,21 @@
+\begin{codigo}
+import pathlib
+import numpy as np
+import pandas as pd
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+ventas = pd.read_csv(ruta if ruta.exists() else URL, parse_dates=["fecha"])
+print(ventas[["ticket", "fecha", "hora", "sucursal", "producto", "precio", "cantidad"]]
+      .head(4).to_string(index=False))
+print(f"{len(ventas)} renglones, {ventas.ticket.nunique()} tickets, "
+      f"{ventas['producto'].nunique()} productos")
+\end{codigo}
+\begin{salida}
+ ticket      fecha  hora   sucursal    producto  precio  cantidad
+      1 2026-05-18    16     Centro    jitomate      28         2
+      1 2026-05-18    16     Centro pan de caja      48         1
+      1 2026-05-18    16     Centro    tortilla      24         1
+      2 2026-03-18    21 Lindavista     cerveza     110         1
+17256 renglones, 4000 tickets, 32 productos
+\end{salida}

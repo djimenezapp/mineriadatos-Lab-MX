@@ -1,0 +1,16 @@
+\begin{codigo}
+rng = np.random.default_rng(7)
+maximos = []
+for _ in range(200):
+    Q = canasta.apply(lambda col: rng.permutation(col.to_numpy()))
+    t = tabla_parejas(Q)
+    maximos.append(t[t.soporte >= 0.01].lift.max())
+umbral = np.quantile(maximos, 0.95)
+frec = P[P.soporte >= 0.01]
+print(f"Lift máximo por azar, percentil 95: {umbral:.2f}")
+print(f"Parejas con soporte >= 1 %: {len(frec)};  con lift mayor que el umbral: {(frec.lift > umbral).sum()}")
+\end{codigo}
+\begin{salida}
+Lift máximo por azar, percentil 95: 1.59
+Parejas con soporte >= 1 %: 279;  con lift mayor que el umbral: 97
+\end{salida}

@@ -1,0 +1,21 @@
+\begin{codigo}
+mitad = rng.permutation(n) < n // 2
+E, V = tabla_parejas(canasta[mitad]), tabla_parejas(canasta[~mitad])
+sel = E[E.soporte >= 0.01].nlargest(10, "lift")
+res = sel[["A", "B", "lift"]].merge(V[["A", "B", "lift"]], on=["A", "B"],
+                                    suffixes=(" exploración", " validación"))
+print(res.round(2).to_string(index=False))
+\end{codigo}
+\begin{salida}
+         A           B  lift exploración  lift validación
+   pañales   toallitas              7.63             6.84
+detergente  suavizante              5.39             5.26
+cacahuates       papas              4.90             4.97
+      atún pan de caja              4.86             5.30
+      atún    mayonesa              4.47             4.03
+    bistec      carbón              4.45             4.55
+  mayonesa pan de caja              4.17             4.19
+    carbón       limón              4.00             3.21
+    carbón     cerveza              3.59             3.76
+   cerveza       limón              3.56             3.58
+\end{salida}

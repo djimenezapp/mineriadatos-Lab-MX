@@ -1,0 +1,14 @@
+\begin{codigo}
+canasta = pd.crosstab(ventas.ticket, ventas["producto"]).astype(bool)
+a, b = canasta["carbón"], canasta["bistec"]
+print(f"soporte   = P(carbón y bistec)  = {(a & b).mean():.3f}")
+print(f"confianza = P(bistec | carbón)  = {b[a].mean():.3f}")
+print(f"base      = P(bistec)           = {b.mean():.3f}")
+print(f"lift      = confianza / base    = {b[a].mean() / b.mean():.2f}")
+\end{codigo}
+\begin{salida}
+soporte   = P(carbón y bistec)  = 0.045
+confianza = P(bistec | carbón)  = 0.602
+base      = P(bistec)           = 0.134
+lift      = confianza / base    = 4.50
+\end{salida}

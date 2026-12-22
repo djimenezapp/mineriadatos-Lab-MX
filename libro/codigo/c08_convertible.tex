@@ -1,0 +1,18 @@
+\begin{codigo}
+def eclat_orden(D, minsup, orden, podar):
+    """Extiende los patrones en el orden dado."""
+    pos = {x: i for i, x in enumerate(orden)}
+    F, v = eclat([{(pos[x], x) for x in t} for t in D], minsup,
+                 podar=lambda Z: podar([x for _, x in Z]))
+    return {tuple(sorted(x for _, x in Z)) for Z in F}, v
+media = lambda Z: suma(Z) / len(Z)
+objetivo = {tuple(sorted(Z)) for Z in todo if media(Z) >= 80}
+descendente = sorted(precio, key=precio.get, reverse=True)
+for nombre, orden in [("alfabético", sorted(precio)), ("precio descendente", descendente)]:
+    hallados, v = eclat_orden(D, 0.005 * n, orden, lambda Z: media(Z) < 80)
+    print(f"Orden {nombre:18s}: {v:5d} visitados, encuentra {len(hallados)} de {len(objetivo)}")
+\end{codigo}
+\begin{salida}
+Orden alfabético        :   303 visitados, encuentra 176 de 275
+Orden precio descendente:   478 visitados, encuentra 275 de 275
+\end{salida}

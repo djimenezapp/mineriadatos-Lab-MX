@@ -1,0 +1,16 @@
+\begin{codigo}
+prod = pd.crosstab(ventas.ticket, ventas["producto"]).astype(bool)
+cat = pd.crosstab(ventas.ticket, ventas.categoria).astype(bool)
+padre = cat["carne"]
+print(f"carne   → carbón   soporte={(padre & prod['carbón']).mean():.3f}  "
+      f"confianza={prod['carbón'][padre].mean():.2f}")
+for h in ["bistec", "chorizo"]:
+    esperado = (padre & prod["carbón"]).mean() * prod[h].sum() / padre.sum()
+    print(f"{h:7s} → carbón   soporte={(prod[h] & prod['carbón']).mean():.3f} "
+          f"(esperado {esperado:.3f})  confianza={prod['carbón'][prod[h]].mean():.2f}")
+\end{codigo}
+\begin{salida}
+carne   → carbón   soporte=0.051  confianza=0.24
+bistec  → carbón   soporte=0.045 (esperado 0.032)  confianza=0.34
+chorizo → carbón   soporte=0.024 (esperado 0.027)  confianza=0.21
+\end{salida}

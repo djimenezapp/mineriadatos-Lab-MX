@@ -1,0 +1,19 @@
+\begin{codigo}
+s = pd.DataFrame({"sucursal": ["Centro", "Centro", "Coyoacán", "Coyoacán"],
+                  "cupón": ["sí", "no", "sí", "no"],
+                  "clientes": [20, 80, 80, 20], "café": [18, 64, 24, 4]})
+s["confianza"] = s["café"] / s.clientes
+print(s.to_string(index=False))
+tot = s.groupby("cupón")[["clientes", "café"]].sum()
+print((tot["café"] / tot.clientes).rename("confianza total").to_string())
+\end{codigo}
+\begin{salida}
+sucursal cupón  clientes  café  confianza
+  Centro    sí        20    18        0.9
+  Centro    no        80    64        0.8
+Coyoacán    sí        80    24        0.3
+Coyoacán    no        20     4        0.2
+cupón
+no    0.68
+sí    0.42
+\end{salida}

@@ -1,0 +1,158 @@
+\chapter{FP-growth, Eclat y conjuntos cerrados}
+\begin{objetivos}
+\item Identificar los cuellos de botella de Apriori.
+\item Construir a mano un árbol FP y extraer de él los conjuntos frecuentes.
+\item Explicar el formato vertical y calcular soportes por intersección.
+\item Resumir los resultados con conjuntos cerrados y maximales.
+\item Elegir un algoritmo según las características de los datos.
+\end{objetivos}
+
+\section{Las debilidades de Apriori}
+Apriori genera candidatos y después los prueba. Dos situaciones lo hacen lento. La primera es que haya muchos artículos frecuentes: con $10^4$ se forman casi $5\times10^7$ parejas candidatas. La segunda es que existan patrones largos: si un conjunto de 40 artículos es frecuente, también lo son sus $2^{40}-1$ subconjuntos no vacíos, y Apriori pasa por todos. A eso se suma una lectura completa de los datos por cada nivel.
+
+Este capítulo presenta dos respuestas. \textbf{FP-growth} comprime los datos en un árbol y trabaja sobre él sin generar candidatos. \textbf{Eclat} cambia la forma de guardar los datos. Al final se ataca otro problema: aun con un algoritmo rápido, la lista de resultados puede ser inmanejable.
+
+\section{El árbol FP}
+Un \emph{árbol de patrones frecuentes} (árbol FP)~\cite{fpgrowth} guarda los tickets como caminos desde una raíz. Los tickets que comienzan igual comparten camino, y cada nodo lleva la cuenta de cuántos pasaron por él. Se construye con dos lecturas de los datos:
+\begin{enumerate}
+\item Contar los artículos, eliminar los no frecuentes y ordenar los demás de mayor a menor frecuencia.
+\item Insertar cada ticket, con sus artículos en ese orden, sumando 1 a cada nodo del camino.
+\end{enumerate}
+Los artículos más comunes quedan cerca de la raíz, donde más se comparten. Una tabla de encabezados enlaza todos los nodos de un mismo artículo.
+
+\begin{amano}
+Con los seis tickets de la tabla~\ref{tab:seis} y conteo mínimo de 2, el orden es frijol (4), pan (4), tortilla (4), café (3) y queso (3); los empates se resuelven alfabéticamente. Los tickets reordenados son:
+\begin{center}\small
+\begin{tabular}{cl@{\hspace{2em}}cl}
+1 & frijol, tortilla, queso & 4 & frijol, pan, tortilla, queso\\
+2 & frijol, tortilla & 5 & pan, tortilla, café, queso\\
+3 & pan, café & 6 & frijol, pan, café
+\end{tabular}\end{center}
+El ticket 1 crea el camino frijol--tortilla--queso. El 2 recorre sus dos primeros nodos y los incrementa. El 3 no empieza con frijol: abre otra rama. Al terminar, frijol tiene conteo 4 en un solo nodo, y pan está repartido en dos nodos con conteo 2 cada uno (figura~\ref{fig:arbol}).
+\end{amano}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.88\linewidth]{figuras/f06_arbol}\caption{Árbol FP de los seis tickets. La línea punteada enlaza los tres nodos de queso.}\label{fig:arbol}\end{figure}
+
+\cod{06_arbol}{Construcción del árbol FP.}
+
+\section{Crecer patrones}
+Para hallar los conjuntos frecuentes que contienen queso no se necesita todo el árbol, sino los caminos que llegan a él. Esos caminos, sin el queso y con el conteo del nodo de queso, forman su \textbf{base condicional}. Con ella se construye un árbol más pequeño y se repite el procedimiento.
+
+\begin{amano}
+Los tres nodos de queso, cada uno con conteo 1, dan la base condicional:
+\[
+\langle\text{frijol, tortilla}\rangle{:}1\qquad
+\langle\text{frijol, pan, tortilla}\rangle{:}1\qquad
+\langle\text{pan, tortilla, café}\rangle{:}1
+\]
+Se suman los conteos: tortilla 3, frijol 2, pan 2, café 1. El café no llega a 2 y se elimina. Así se obtienen
+\[
+\text{queso, tortilla}{:}\,3\qquad \text{queso, frijol}{:}\,2\qquad \text{queso, pan}{:}\,2.
+\]
+Al repetir con cada uno aparecen \{queso, frijol, tortilla\}\,:\,2 y \{queso, pan, tortilla\}\,:\,2. La combinación \{queso, frijol, pan\} solo ocurre una vez. Junto con \{queso\}\,:\,3 son los seis conjuntos frecuentes que contienen queso.
+\end{amano}
+
+Se comienza por el artículo menos frecuente y se sube. Al procesar cada uno, la base condicional solo contiene artículos que van \emph{antes} en el orden, de modo que cada conjunto se encuentra una sola vez.
+
+\cod{06_fpgrowth}{FP-growth: bases condicionales y recursión.}
+
+FP-growth es un ejemplo de \emph{divide y vencerás}: transforma el problema de encontrar patrones largos en muchos problemas de encontrar patrones cortos dentro de bases más pequeñas. Cuando un árbol condicional tiene un solo camino, ni siquiera hace falta la recursión: los patrones son todas las combinaciones de sus nodos.
+
+\begin{nota}
+Si el árbol no cabe en memoria, se \emph{proyecta} la base: se guarda en disco la base condicional de cada artículo y se procesan por separado. Las bibliotecas de cómputo distribuido usan esta idea para repartir el trabajo entre máquinas (capítulo~31).
+\end{nota}
+
+\section{Eclat: el formato vertical}
+Los datos de compras suelen guardarse en formato \emph{horizontal}: cada ticket con sus artículos. Eclat~\cite{eclat} usa el \emph{vertical}: cada artículo con la lista de tickets en que aparece, $t(X)$. El soporte de una unión es el tamaño de una intersección:
+\[
+t(X\cup Y)=t(X)\cap t(Y),\qquad \operatorname{conteo}(X\cup Y)=|t(X)\cap t(Y)|.
+\]
+
+\begin{amano}
+$t(\text{queso})=\{1,4,5\}$ y $t(\text{tortilla})=\{1,2,4,5\}$. Su intersección es $\{1,4,5\}$, así que el conteo es 3. Para agregar frijol, con $t(\text{frijol})=\{1,2,4,6\}$: $\{1,4,5\}\cap\{1,2,4,6\}=\{1,4\}$, conteo 2.
+
+Las listas largas se pueden sustituir por \emph{diferencias}. Respecto a la tortilla, al queso solo le falta el ticket 2: $d=t(\text{tortilla})\setminus t(\text{queso})=\{2\}$. El conteo conjunto es $4-1=3$.
+\end{amano}
+
+Si cada lista se guarda como un número binario con un bit por ticket, la intersección es una operación Y (\texttt{\&}) y el conteo es el número de unos. Las computadoras hacen ambas cosas con gran rapidez.
+
+\cod{06_eclat}{Eclat con listas de tickets en forma de bits.}
+
+\section{Comparación}
+\cod{06_comparacion}{Resultados de Eclat y FP-growth en la tienda. Las columnas de cerrados y maximales se explican en la sección siguiente.}
+
+Los dos algoritmos encuentran exactamente los mismos conjuntos: la elección del algoritmo cambia el tiempo, no el resultado. La figura~\ref{fig:tiempos} compara los tiempos.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.86\linewidth]{figuras/f06_tiempos}\caption{Tiempo de ejecución en los 4\,000 tickets con el código de este libro. La escala vertical es logarítmica; los valores dependen del equipo.}\label{fig:tiempos}\end{figure}
+
+\begin{interpretacion}Al bajar el umbral de 3\,\% a 0.3\,\%, el tiempo de Apriori se multiplica por veinte, aproximadamente, mientras que los otros dos crecen mucho menos. Eclat gana en esta prueba porque los datos caben en memoria y Python ejecuta las operaciones de bits en código compilado. No es una comparación general: con otra implementación, con más tickets o con otra densidad, el orden puede cambiar.\end{interpretacion}
+
+\begin{table}[htbp]\centering\small
+\caption{Guía para elegir el algoritmo.}
+\begin{tabularx}{\linewidth}{lYY}\toprule
+Algoritmo & Conviene cuando & Cuidado\\\midrule
+Apriori & Pocos frecuentes, patrones cortos; se quiere algo fácil de explicar o de escribir en SQL & Muchas lecturas y candidatos\\
+FP-growth & Los tickets comparten prefijos; patrones largos & El árbol se comprime poco si los datos son dispersos\\
+Eclat & Los datos caben en memoria; conteos muy rápidos & Las listas iniciales son largas si hay muchos tickets\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Conjuntos cerrados y maximales}
+Un patrón largo arrastra a todos sus subconjuntos. Dos definiciones permiten resumirlos.
+
+\begin{ideaclave}
+Un conjunto frecuente es \textbf{cerrado} si ningún conjunto que lo contenga estrictamente tiene el mismo soporte. Es \textbf{maximal} si ningún conjunto que lo contenga estrictamente es frecuente.
+\end{ideaclave}
+
+Todo maximal es cerrado, pero no al revés. La diferencia práctica está en la información que conservan. De los \emph{cerrados}~\cite{pasquier} se puede recuperar el soporte de cualquier conjunto frecuente: es el mayor soporte entre los cerrados que lo contienen. Los \emph{maximales}~\cite{bayardo} solo indican qué conjuntos son frecuentes, sin decir cuánto.
+
+\begin{amano}
+En los seis tickets, con conteo mínimo de 2:
+\begin{itemize}
+\item Queso tiene conteo 3, y \{queso, tortilla\} también. Queso \textbf{no es cerrado}: siempre que hay queso hay tortilla.
+\item \{queso, tortilla\} tiene conteo 3; al agregarle frijol o pan baja a 2, y con café, a 1. Es \textbf{cerrado}, pero no maximal, porque \{frijol, queso, tortilla\} es frecuente.
+\item \{frijol, queso, tortilla\} tiene conteo 2 y agregarle pan lo baja a 1. Es \textbf{maximal}, y por lo tanto cerrado.
+\end{itemize}
+Para recuperar el conteo de \{frijol, queso\}: el único cerrado que lo contiene es \{frijol, queso, tortilla\}, así que vale 2.
+\end{amano}
+
+\cod{06_cerrados}{Cerrados y maximales: de 14 conjuntos a 9 y a 4.}
+
+En los tickets de la tienda, casi todos los conjuntos frecuentes son cerrados: con soporte de 0.5\,\% lo son 1\,816 de 1\,819. Los datos de compras son \emph{dispersos} y rara vez dos productos aparecen exactamente en los mismos tickets. En datos \emph{densos}, donde cada registro tiene un valor para todos los atributos, la situación es otra.
+
+\cod{06_densos}{Datos densos simulados: 1\,500 registros con 16 atributos binarios, tres de ellos redundantes.}
+
+\begin{interpretacion}Con soporte de 20\,\%, los 151\,539 conjuntos frecuentes se resumen en 20\,875 cerrados, sin perder información, y en 2\,611 maximales. Parte de la reducción se debe a los tres atributos duplicados, algo común en bases reales: por ejemplo, la clave y el nombre de un municipio. Aun así, 20\,875 patrones son demasiados para leerlos: hacen falta medidas de interés (capítulo~7) y restricciones (capítulo~8).\end{interpretacion}
+
+El programa anterior obtiene los cerrados \emph{después} de hallar todos los frecuentes, lo cual es claro, pero desperdicia trabajo. Los algoritmos especializados, como CLOSET+ y CHARM para cerrados o MaxMiner para maximales, podan durante la búsqueda las ramas que no pueden producir uno nuevo.
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Comparar los tiempos de dos algoritmos escritos en lenguajes distintos y atribuir la diferencia al método.
+\item Reportar solo los maximales y después intentar calcular la confianza de las reglas: faltan los soportes.
+\item Cambiar el orden de los artículos entre un ticket y otro al construir el árbol: los caminos dejan de compartirse y los conteos quedan mal enlazados.
+\item Conservar atributos duplicados en datos densos.
+\end{itemize}
+
+\section{Resumen}
+FP-growth comprime los tickets en un árbol y obtiene los patrones con bases condicionales, sin generar candidatos. Eclat guarda para cada artículo sus tickets y cuenta con intersecciones. Ambos dan el mismo resultado que Apriori. Los conjuntos cerrados resumen los frecuentes sin perder los soportes; los maximales resumen más, pero pierden esa información.
+
+\section{Ejercicios}
+\subsection*{A mano}
+Use los tickets $T_1=\{A,B,D\}$, $T_2=\{B,C\}$, $T_3=\{A,B,C\}$, $T_4=\{A,D\}$, $T_5=\{A,B,D\}$ y conteo mínimo de 2.
+\begin{enumerate}
+\item Construya el árbol FP. Resuelva los empates en orden alfabético.
+\item Obtenga la base condicional de $D$ y los conjuntos frecuentes que contienen $D$.
+\item Escriba las listas de tickets de $A$, $B$ y $D$. Calcule por intersección los conteos de $AB$ y $ABD$, y el de $AB$ con diferencias.
+\item Clasifique los nueve conjuntos frecuentes en cerrados y maximales.
+\item Recupere los conteos de $BD$ y de $C$ usando solo los conjuntos cerrados.
+\item Una base tiene dos tickets: $\{a_1,\dots,a_{20}\}$ y $\{a_1,\dots,a_{10}\}$. Con conteo mínimo de 1, ¿cuántos conjuntos frecuentes, cerrados y maximales hay?
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Cuente los nodos del árbol FP de la tienda con el orden descendente de frecuencia y con el ascendente. ¿Cuánto se comprime en cada caso?
+\item Agregue a FP-growth el atajo del camino único y verifique que el resultado no cambia.
+\item Mida el tiempo de los tres algoritmos con los datos densos y soporte de 30\,\%.
+\item Escriba una función que recupere el soporte de cualquier conjunto frecuente a partir de los cerrados y compruébela con los datos densos.
+\item Compare su FP-growth con \texttt{fpgrowth} y \texttt{fpmax} de mlxtend.
+\end{enumerate}
+\material{06\_fp\_growth\_eclat\_y\_conjuntos\_cerrados.ipynb}

@@ -1,0 +1,154 @@
+\chapter{Patrones multinivel, cuantitativos y con restricciones}
+\begin{objetivos}
+\item Minar patrones en varios niveles de una jerarquía de conceptos y ajustar el soporte de cada nivel.
+\item Detectar reglas redundantes comparando el soporte observado con el esperado.
+\item Convertir atributos numéricos y categóricos en artículos para obtener reglas multidimensionales.
+\item Clasificar una restricción y usarla para podar la búsqueda.
+\item Reconocer patrones negativos y raros.
+\end{objetivos}
+
+\section{Más allá de los productos}
+Los capítulos anteriores tratan cada producto como una etiqueta sin relación con las demás, y buscan todos los patrones que superan un umbral. En la práctica se sabe más: el bistec y el chorizo son carnes, el ticket tiene hora y sucursal, y al usuario le interesan ciertos patrones. Este capítulo aprovecha ese conocimiento.
+
+\section{Reglas en varios niveles}
+Una \textbf{jerarquía de conceptos} agrupa los artículos en categorías cada vez más generales (figura~\ref{fig:jerarquia}). En los niveles bajos los soportes son pequeños y los patrones, específicos; en los altos, los soportes son grandes y los patrones, muchas veces obvios.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figuras/f08_jerarquia}\caption{Una rama de la jerarquía de la tienda, con el soporte de cada concepto.}\label{fig:jerarquia}\end{figure}
+
+El soporte de una categoría es al menos el mayor de los soportes de sus productos y a lo más su suma. En la figura, $13.4+11.5=24.9$, pero la carne tiene 21.6\,\%: la diferencia (3.3 puntos) son los tickets que llevan bistec \emph{y} chorizo.
+
+Con el \textbf{mismo soporte mínimo} en todos los niveles, el umbral es demasiado alto para los productos o demasiado bajo para los departamentos. La alternativa es un \textbf{soporte reducido}: un umbral menor en cada nivel inferior~\cite{hanfu}.
+
+\cod{08_datos}{Conjuntos frecuentes por nivel, con umbral uniforme y con umbral reducido. Se reutiliza Eclat, ahora con una función de poda.}
+
+Con el umbral uniforme de 5\,\%, los 6 departamentos producen 50 conjuntos frecuentes de los 63 posibles: casi todo se combina con todo y se aprende poco. Con 2\,\% para los productos aparecen 278 conjuntos en lugar de 72.
+
+\subsection{Reglas redundantes}
+Si la carne se asocia con el carbón, es de esperar que el bistec y el chorizo también. Una regla de nivel bajo solo aporta algo si se aparta de lo que predice su versión general~\cite{srikant}.
+
+\begin{ideaclave}
+Una regla es \textbf{redundante} respecto a su ancestro si su confianza es parecida a la del ancestro y su soporte es cercano al esperado: el del ancestro por la proporción que representa el producto dentro de la categoría.
+\end{ideaclave}
+
+\begin{amano}
+La regla carne $\Rightarrow$ carbón tiene soporte de 5.1\,\% y confianza de 24\,\%. El chorizo está en 11.5 de cada 21.6 tickets con carne, es decir, 53\,\%. Entonces,
+\[
+\text{soporte esperado de chorizo}\Rightarrow\text{carbón}=5.1\,\%\times0.53=2.7\,\%.
+\]
+\end{amano}
+
+\cod{08_redundancia}{Soporte observado y esperado de las reglas específicas.}
+
+\begin{interpretacion}Para el chorizo se observa 2.4\,\% contra 2.7\,\% esperado y una confianza de 0.21 contra 0.24: la regla casi repite la general. El bistec rebasa lo esperado (4.5\,\% contra 3.2\,\%) y su confianza sube a 0.34. La regla con bistec sí agrega información.\end{interpretacion}
+
+También se pueden buscar reglas de \emph{nivel cruzado}, como bistec $\Rightarrow$ botana, que combinan un producto con una categoría. Basta con agregar a cada ticket las categorías de sus productos. Hay que descartar los patrones triviales que unen un artículo con su propio ancestro: ``bistec $\Rightarrow$ carne'' siempre tiene confianza de 1.
+
+\section{Reglas multidimensionales y cuantitativas}
+Hasta aquí, todas las reglas tienen una sola dimensión: lo que se compra. Una regla \textbf{multidimensional} combina atributos distintos:
+\[
+\text{día}=\text{fin de semana}\ \wedge\ \text{importe}=\text{alto}\ \Rightarrow\ \text{pago}=\text{tarjeta}.
+\]
+El truco para obtenerla es convertir cada par \emph{atributo\,=\,valor} en un artículo. Cada ticket tiene entonces un artículo por atributo, y sirven los mismos algoritmos.
+
+\subsection{Los atributos numéricos}
+Un número tiene demasiados valores para usarlos como artículos, así que se \textbf{discretiza}. Los cortes importan:
+\begin{itemize}
+\item \textbf{Igual anchura:} intervalos del mismo tamaño. Es sensible a valores extremos.
+\item \textbf{Igual frecuencia:} intervalos con el mismo número de casos.
+\item \textbf{Con significado:} cortes que establece el dominio, como los grupos de edad o los rangos de presión arterial.
+\end{itemize}
+
+\cod{08_cuantitativas}{Discretización y reglas sobre la forma de pago.}
+
+\begin{interpretacion}Con igual anchura, 3\,991 de los 4\,000 tickets caen en el primer intervalo por culpa de las compras de mayoreo: el atributo queda inservible. Con igual frecuencia cada intervalo tiene cerca de 1\,000. Los tickets del cuarto más alto (Q4) en Coyoacán se pagan con tarjeta en 84\,\% de los casos, contra 44\,\% general. Agregar ``entre semana'' apenas cambia la confianza (85\,\%), por lo que la regla más corta es preferible.\end{interpretacion}
+
+\begin{nota}
+Los intervalos demasiado finos no alcanzan el soporte; los demasiado amplios diluyen la confianza. Conviene probar varias particiones y revisar que las conclusiones no dependan de un corte particular.
+\end{nota}
+
+\section{Minería con restricciones}
+Pedir ``todos los patrones'' rara vez es lo que se quiere. El usuario puede limitar los \emph{datos} (solo fines de semana), el \emph{nivel} (categorías), la \emph{forma} de la regla (que el consecuente sea la forma de pago) o el \emph{contenido} (que la canasta cueste a lo más \$100). La pregunta técnica es si la restricción puede aplicarse \emph{durante} la búsqueda, para ahorrar trabajo, y no solo al final. Depende de su tipo~\cite{ng}.
+
+\begin{itemize}
+\item \textbf{Antimonótona:} si un conjunto la viola, también la violan todos los que lo contienen. Permite podar, igual que el soporte. Ejemplo: suma de precios $\le v$, con precios no negativos.
+\item \textbf{Monótona:} si un conjunto la cumple, la cumplen todos los que lo contienen. No poda, pero una vez cumplida no hay que volver a revisarla. Ejemplo: suma $\ge v$.
+\item \textbf{Sucinta:} se puede saber qué conjuntos la cumplen con solo ver los artículos, sin contar soportes. Ejemplo: que contenga algún producto de \$100 o más.
+\item \textbf{Convertible:} no es monótona ni antimonótona, pero se vuelve una de ellas si los artículos se agregan en cierto orden~\cite{pei}. Ejemplo: promedio de precios $\ge v$.
+\end{itemize}
+
+\begin{table}[htbp]\centering\small
+\caption{Tipo de algunas restricciones sobre los precios de un conjunto $Z$ (precios no negativos).}\label{tab:restr}
+\begin{tabular}{lcccc}\toprule
+Restricción & Antimonótona & Monótona & Sucinta & Convertible\\\midrule
+$\operatorname{sop}(Z)\ge minsup$ & sí & no & no & ---\\
+$\min(Z)\ge v$ & sí & no & sí & ---\\
+$\min(Z)\le v$ & no & sí & sí & ---\\
+$\max(Z)\le v$ & sí & no & sí & ---\\
+$\operatorname{suma}(Z)\le v$ & sí & no & no & ---\\
+$\operatorname{suma}(Z)\ge v$ & no & sí & no & ---\\
+$\max(Z)-\min(Z)\le v$ & sí & no & no & ---\\
+$\operatorname{promedio}(Z)\ge v$ & no & no & no & sí\\\bottomrule
+\end{tabular}\end{table}
+
+\cod{08_restricciones}{Una restricción antimonótona aplicada al final y durante la búsqueda.}
+
+Los dos caminos dan los mismos 464 patrones; al podar durante la búsqueda se visitan 950 en lugar de 1\,819.
+
+\subsection{Restricciones convertibles}
+\begin{amano}
+Precios: pañales \$185, cerveza \$110, papas \$45, limón \$26. Se piden conjuntos con precio promedio de al menos \$80.
+
+\{cerveza, papas\} tiene promedio 77.5 y no cumple; pero al agregar pañales el promedio sube a 113.3 y sí cumple. Podar en \{cerveza, papas\} perdería una solución: la restricción no es antimonótona.
+
+Si los artículos se agregan \emph{del más caro al más barato}, el promedio nunca sube:
+\[
+185\ \to\ \frac{185+110}{2}=147.5\ \to\ \frac{340}{3}=113.3\ \to\ \frac{366}{4}=91.5.
+\]
+En ese orden, \{cerveza, papas\} solo puede crecer con limón, y baja a 60.3. Podar ahí ya es seguro, porque \{pañales, cerveza, papas\} se alcanza desde pañales.
+\end{amano}
+
+\cod{08_convertible}{La misma poda con dos órdenes de los artículos.}
+
+\begin{interpretacion}Con el orden alfabético la poda es incorrecta: encuentra 176 de los 275 patrones, sin avisar. Con el orden de precio descendente los encuentra todos y visita 478 de los 1\,819 patrones frecuentes. Un algoritmo que termina rápido y sin errores no necesariamente está completo.\end{interpretacion}
+
+Apriori no puede aprovechar esta poda. Para formar \{pañales, cerveza, papas\} necesita que todas sus parejas estén en $L_2$, y \{cerveza, papas\} habría sido eliminada. Los métodos que hacen crecer patrones, como FP-growth y Eclat, sí pueden, porque controlan el orden.
+
+\section{Patrones negativos y raros}
+También interesa lo que \emph{no} aparece junto. Dos conjuntos frecuentes tienen una \textbf{correlación negativa} si se observan juntos mucho menos de lo esperado.
+
+\cod{08_negativos}{Productos comunes que coinciden menos de lo esperado, y el caso de las dos leches.}
+
+\begin{interpretacion}Hay dos explicaciones diferentes. Azúcar y detergente se compran en ocasiones distintas. Las dos leches son \emph{sustitutas}: quien lleva una no necesita la otra; se esperaban 59 tickets con ambas y hay 15. El lift no distingue los casos; el conocimiento del dominio, sí. Para la tienda, la segunda relación es más útil: indica que una promoción de la leche deslactosada podría quitarle ventas a la entera.\end{interpretacion}
+
+Los patrones \textbf{raros} tienen soporte bajo, pero importan: una falla costosa, una combinación peligrosa de medicamentos. Bajar el umbral para todos los artículos produciría una avalancha de patrones. Una salida es asignar a cada artículo su propio soporte mínimo, menor para los menos frecuentes~\cite{liu}. Otra es restringir la búsqueda a los conjuntos que contienen el artículo de interés.
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Mezclar niveles y reportar como hallazgo que un producto se asocia con su propia categoría.
+\item Discretizar con igual anchura sin haber revisado los valores extremos.
+\item Usar una restricción para podar sin comprobar que sea antimonótona en el orden empleado.
+\item Buscar patrones negativos entre artículos raros: casi todas las parejas tienen cero coincidencias, sin que eso signifique algo.
+\item Elegir los cortes después de ver qué reglas producen, sin validarlas en otros datos.
+\end{itemize}
+
+\section{Resumen}
+Las jerarquías permiten minar en varios niveles, con soportes menores en los inferiores, y descartar reglas que solo repiten a su ancestro. Los atributos numéricos se discretizan y se tratan como artículos. Las restricciones antimonótonas podan la búsqueda; las convertibles, solo con el orden correcto. Los patrones negativos y raros requieren comparar con lo esperado y saber qué se busca.
+
+\section{Ejercicios}
+\subsection*{A mano}
+\begin{enumerate}
+\item La regla verdura $\Rightarrow$ tortilla tiene soporte de 20\,\% y confianza de 45\,\%. El jitomate aparece en 40\,\% de los tickets con verdura. ¿Qué soporte espera para jitomate $\Rightarrow$ tortilla? Si se observan 8.3\,\% y 46\,\%, ¿es redundante?
+\item Diga si cada restricción es antimonótona, monótona o ninguna (precios no negativos): (a)~$\max(Z)\ge 100$; (b)~$|Z|\le 4$; (c)~$Z$ contiene café; (d)~$\operatorname{promedio}(Z)\le 50$.
+\item Los precios son $a=100$, $b=60$, $c=20$ y $d=10$, y todos los conjuntos son frecuentes. Encuentre los que tienen promedio de al menos 50 agregando artículos del más caro al más barato. Indique dónde se poda.
+\item Discretice las edades 3, 5, 18, 22, 25, 30, 41 y 60 en cuatro intervalos con igual frecuencia y con igual anchura. Compare.
+\item De 5\,000 tickets, 1\,000 tienen $A$, 800 tienen $B$ y 60 ambos. ¿Cuántos se esperan si son independientes? ¿Qué tipo de patrón es?
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Busque reglas de nivel cruzado entre productos y categorías, y elimine las triviales.
+\item Repita las reglas de pago con el importe en 3, 5 y 10 intervalos. ¿Cambian las conclusiones?
+\item Use la restricción $\operatorname{promedio}(Z)\le 40$ con el orden correcto y verifique que el resultado está completo.
+\item Implemente un soporte mínimo por artículo: $\max(0.5\,\%,\ 0.3\times\text{soporte del artículo})$, con el menor de los umbrales como criterio de cada conjunto.
+\item Aplique las reglas multidimensionales a un conjunto de datos abiertos de su interés. Justifique cada discretización.
+\end{enumerate}
+\material{08\_patrones\_multinivel\_cuantitativos\_y\_con\_restricciones.ipynb}

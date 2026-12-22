@@ -1,0 +1,20 @@
+\begin{codigo}
+import numpy as np
+rng = np.random.default_rng(6)
+tipo = rng.integers(0, 3, 1500)                   # tres perfiles ocultos
+base = rng.random((3, 16)) < 0.5                  # valor típico de 16 atributos por perfil
+val = base[tipo] ^ (rng.random((1500, 16)) < 0.06)
+val[:, 13:] = val[:, :3]                          # tres atributos redundantes
+P = [{f"a{j:02d}={int(v)}" for j, v in enumerate(fila)} for fila in val]
+print("minsup  frecuentes  cerrados  maximales")
+for s in [0.5, 0.3, 0.2]:
+    E = eclat(P, s * len(P))
+    c, mx = cerrados_maximales(E)
+    print(f"{s:6.2f} {len(E):11d} {len(c):9d} {len(mx):10d}")
+\end{codigo}
+\begin{salida}
+minsup  frecuentes  cerrados  maximales
+  0.50        1109       287         68
+  0.30        2611       779        274
+  0.20      151539     20875       2611
+\end{salida}

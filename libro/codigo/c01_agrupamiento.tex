@@ -1,0 +1,15 @@
+\begin{codigo}
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+Z = StandardScaler().fit_transform(np.c_[np.log(tickets.importe), tickets.hora])
+tickets["grupo"] = KMeans(3, n_init=10, random_state=1).fit_predict(Z)
+print(tickets.groupby("grupo").agg(tickets=("hora", "size"), hora=("hora", "mean"),
+      importe=("importe", "median"), productos=("productos", "mean")).round(1).to_string())
+\end{codigo}
+\begin{salida}
+       tickets  hora  importe  productos
+grupo                                   
+0         1623   9.3    291.0        5.0
+1         1434  15.8    323.0        5.0
+2          943  13.9     92.0        2.1
+\end{salida}

@@ -1,0 +1,34 @@
+\begin{codigo}
+ventas["importe"] = ventas.precio * ventas.cantidad
+t = ventas.groupby("ticket").agg(fecha=("fecha", "first"), hora=("hora", "first"),
+        sucursal=("sucursal", "first"), pago=("pago", "first"), importe=("importe", "sum"))
+print("Igual anchura:   ", pd.cut(t.importe, 4).value_counts(sort=False).tolist())
+print("Igual frecuencia:", pd.qcut(t.importe, 4).value_counts(sort=False).tolist())
+A = pd.DataFrame({
+    "día": np.where(t.fecha.dt.dayofweek >= 5, "fin de semana", "entre semana"),
+    "franja": pd.cut(t.hora, [0, 11, 16, 24], labels=["mañana", "tarde", "noche"]),
+    "sucursal": t.sucursal, "pago": t.pago,
+    "importe": pd.qcut(t.importe, 4, labels=["Q1", "Q2", "Q3", "Q4"])}, index=t.index)
+registros = [{f"{c}={v}" for c, v in fila.items()} for fila in A.to_dict("records")]
+F, _ = eclat(registros, 0.03 * n)
+base = F[("pago=tarjeta",)] / n
+print(f"P(pago=tarjeta) = {base:.2f}")
+filas = []
+for Z, s in F.items():
+    if "pago=tarjeta" in Z and len(Z) > 1:
+        ant = tuple(x for x in Z if x != "pago=tarjeta")
+        filas.append((" y ".join(ant), s / n, s / F[ant], s / F[ant] / base))
+R = pd.DataFrame(filas, columns=["antecedente", "soporte", "confianza", "lift"])
+print(R.nlargest(5, "confianza").round(2).to_string(index=False))
+\end{codigo}
+\begin{salida}
+Igual anchura:    [3991, 5, 2, 2]
+Igual frecuencia: [1011, 993, 998, 998]
+P(pago=tarjeta) = 0.44
+                                      antecedente  soporte  confianza  lift
+día=entre semana y importe=Q4 y sucursal=Coyoacán     0.03       0.85  1.93
+    día=fin de semana y franja=tarde y importe=Q4     0.04       0.84  1.92
+                   importe=Q4 y sucursal=Coyoacán     0.05       0.84  1.91
+                   día=fin de semana y importe=Q4     0.08       0.82  1.87
+ día=fin de semana y importe=Q4 y sucursal=Centro     0.04       0.82  1.86
+\end{salida}

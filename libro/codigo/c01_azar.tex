@@ -1,0 +1,19 @@
+\begin{codigo}
+from scipy.stats import chi2
+rng = np.random.default_rng(7)
+n, m = 1000, 100
+R = (rng.random((n, m)) < 0.2).astype(float)     # 100 productos independientes
+p = R.mean(axis=0)
+i, j = np.triu_indices(m, 1)
+obs = (R.T @ R)[i, j] / n
+est = n * (obs - p[i] * p[j]) ** 2 / (p[i] * p[j] * (1 - p[i]) * (1 - p[j]))
+valores_p = chi2.sf(est, 1)
+print(f"Pares probados: {len(est)}")
+print(f"'Significativos' con p < 0.05: {(valores_p < 0.05).sum()}")
+print(f"Con corrección de Bonferroni (p < 0.05/{len(est)}): {(valores_p < 0.05 / len(est)).sum()}")
+\end{codigo}
+\begin{salida}
+Pares probados: 4950
+'Significativos' con p < 0.05: 232
+Con corrección de Bonferroni (p < 0.05/4950): 0
+\end{salida}

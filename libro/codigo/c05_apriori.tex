@@ -1,0 +1,37 @@
+\begin{codigo}
+def generar_candidatos(Lk, k):
+    """Une conjuntos de tamaño k con el mismo prefijo y poda por la propiedad Apriori."""
+    Lk, anteriores, C = sorted(Lk), set(Lk), []
+    for i, a in enumerate(Lk):
+        for b in Lk[i + 1:]:
+            if a[:-1] != b[:-1]:
+                break
+            c = a + (b[-1],)
+            if all(s in anteriores for s in combinations(c, k)):
+                C.append(c)
+    return C
+
+def apriori(D, minsup, detalle=False):
+    conteo = Counter((x,) for t in D for x in t)
+    L = {c: s for c, s in conteo.items() if s >= minsup}
+    frecuentes, k, revisados = dict(L), 1, len(conteo)
+    while L:
+        if detalle:
+            print(f"L{k}:", ", ".join(f"{'+'.join(c)}={s}" for c, s in sorted(L.items())))
+        C = generar_candidatos(L, k)
+        revisados += len(C)
+        conteo = {c: sum(1 for t in D if t.issuperset(c)) for c in C}
+        L = {c: s for c, s in conteo.items() if s >= minsup}
+        frecuentes.update(L)
+        k += 1
+    return frecuentes, revisados
+
+F2, revisados = apriori(D, 2, detalle=True)
+print(f"Candidatos revisados: {revisados}   ¿Mismo resultado? {F2 == F}")
+\end{codigo}
+\begin{salida}
+L1: café=3, frijol=4, pan=4, queso=3, tortilla=4
+L2: café+pan=3, frijol+pan=2, frijol+queso=2, frijol+tortilla=3, pan+queso=2, pan+tortilla=2, queso+tortilla=3
+L3: frijol+queso+tortilla=2, pan+queso+tortilla=2
+Candidatos revisados: 19   ¿Mismo resultado? True
+\end{salida}

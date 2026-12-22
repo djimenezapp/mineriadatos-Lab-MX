@@ -1,0 +1,23 @@
+\begin{codigo}
+def cerrados_maximales(F):
+    no_cerrado, no_maximal = set(), set()
+    for Z, s in F.items():
+        for i in range(len(Z)):
+            sub = Z[:i] + Z[i + 1:]
+            if sub:
+                no_maximal.add(sub)
+                if F[sub] == s:
+                    no_cerrado.add(sub)
+    return ({Z: s for Z, s in F.items() if Z not in no_cerrado},
+            {Z: s for Z, s in F.items() if Z not in no_maximal})
+
+cerr, maxi = cerrados_maximales(F)
+print(f"Frecuentes: {len(F)}   cerrados: {len(cerr)}   maximales: {len(maxi)}")
+print("Cerrados: ", ", ".join(f"{'+'.join(c)}={s}" for c, s in cerr.items()))
+print("Maximales:", ", ".join("+".join(c) for c in maxi))
+\end{codigo}
+\begin{salida}
+Frecuentes: 14   cerrados: 9   maximales: 4
+Cerrados:  pan+queso+tortilla=2, frijol+queso+tortilla=2, queso+tortilla=3, café+pan=3, tortilla=4, frijol+tortilla=3, pan=4, frijol+pan=2, frijol=4
+Maximales: pan+queso+tortilla, frijol+queso+tortilla, café+pan, frijol+pan
+\end{salida}

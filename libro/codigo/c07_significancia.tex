@@ -1,0 +1,22 @@
+\begin{codigo}
+from scipy.stats import hypergeom
+n = len(canasta)
+P["p"] = hypergeom.sf(P.ab - 1, n, P.a, P.b)          # prueba exacta de Fisher, una cola
+def benjamini_hochberg(p, q=0.05):
+    orden = np.argsort(p)
+    ok = np.asarray(p)[orden] <= q * np.arange(1, len(p) + 1) / len(p)
+    k = np.max(np.nonzero(ok)[0]) + 1 if ok.any() else 0
+    sel = np.zeros(len(p), bool)
+    sel[orden[:k]] = True
+    return sel
+print(f"Parejas: {len(P)}")
+print(f"p < 0.05 sin corregir:     {(P.p < 0.05).sum()}")
+print(f"Benjamini-Hochberg (5 %):  {benjamini_hochberg(P.p.to_numpy()).sum()}")
+print(f"Bonferroni (5 %):          {(P.p < 0.05 / len(P)).sum()}")
+\end{codigo}
+\begin{salida}
+Parejas: 496
+p < 0.05 sin corregir:     135
+Benjamini-Hochberg (5 %):  125
+Bonferroni (5 %):          112
+\end{salida}

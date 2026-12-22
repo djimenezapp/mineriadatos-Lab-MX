@@ -1,0 +1,17 @@
+\begin{codigo}
+grupos = ventas.merge(tickets["finde"], left_on="ticket", right_index=True)
+por_grupo = grupos.groupby(["producto", "finde"]).ticket.nunique().unstack()
+pct = 100 * por_grupo / tickets.finde.value_counts()
+pct.columns = ["entre semana", "fin de semana"]
+pct["razón"] = pct["fin de semana"] / pct["entre semana"]
+print(pct.sort_values("razón", ascending=False).iloc[[0, 1, 2, -2, -1]].round(2).to_string())
+\end{codigo}
+\begin{salida}
+             entre semana  fin de semana  razón
+producto                                       
+carbón               4.53          14.93   3.29
+limón                6.24          16.78   2.69
+cerveza             10.01          26.77   2.67
+atún                 8.33           5.92   0.71
+pan de caja         12.59           7.42   0.59
+\end{salida}

@@ -1,0 +1,37 @@
+\begin{codigo}
+def base_condicional(nodos):
+    base = []
+    for nodo in nodos:
+        camino, p = [], nodo.padre
+        while p.articulo is not None:
+            camino.append(p.articulo)
+            p = p.padre
+        base.append((camino[::-1], nodo.conteo))
+    return base
+
+def fpgrowth(transacciones, minsup, sufijo=(), F=None):
+    F = {} if F is None else F
+    _, enlaces, frec, orden = construir(transacciones, minsup)
+    for x in sorted(orden, key=orden.get, reverse=True):
+        patron = tuple(sorted((x,) + sufijo))
+        F[patron] = frec[x]
+        base = [(c, k) for c, k in base_condicional(enlaces[x]) if c]
+        if base:
+            fpgrowth(base, minsup, patron, F)
+    return F
+
+print("Base condicional de queso:")
+for camino, k in base_condicional(enlaces["queso"]):
+    print("  ", " > ".join(camino), ":", k)
+F = fpgrowth([(t, 1) for t in D], 2)
+print("Frecuentes con queso:", {"+".join(c): s for c, s in F.items() if "queso" in c})
+print("Total de conjuntos frecuentes:", len(F))
+\end{codigo}
+\begin{salida}
+Base condicional de queso:
+   frijol > tortilla : 1
+   frijol > pan > tortilla : 1
+   pan > tortilla > café : 1
+Frecuentes con queso: {'queso': 3, 'pan+queso': 2, 'pan+queso+tortilla': 2, 'frijol+queso': 2, 'frijol+queso+tortilla': 2, 'queso+tortilla': 3}
+Total de conjuntos frecuentes: 14
+\end{salida}

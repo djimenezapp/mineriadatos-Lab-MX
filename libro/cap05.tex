@@ -1,0 +1,178 @@
+\chapter{Conjuntos frecuentes y el algoritmo Apriori}
+\begin{objetivos}
+\item Calcular el soporte de un conjunto de artículos y la confianza de una regla.
+\item Explicar por qué la búsqueda exhaustiva no es viable.
+\item Aplicar a mano la propiedad Apriori para podar candidatos.
+\item Programar Apriori y la generación de reglas, y comprobar el resultado con una biblioteca.
+\item Elegir el soporte mínimo y conocer las mejoras clásicas del algoritmo.
+\end{objetivos}
+
+\section{La canasta de compras}
+El problema nació en las tiendas: dados muchos tickets, encontrar qué productos se compran juntos. Se aplica igual a los diagnósticos de un paciente, a las materias que cursa un alumno, a las palabras de un documento o a las alertas de una red. Basta con que cada registro sea un conjunto.
+
+Sea $I=\{i_1,\dots,i_m\}$ el conjunto de artículos y $D=\{T_1,\dots,T_n\}$ la base de transacciones, con $T_j\subseteq I$. Para un conjunto $X\subseteq I$, el \textbf{soporte} es la fracción de transacciones que lo contienen:
+\[
+\operatorname{sop}(X)=\frac{|\{T_j\in D: X\subseteq T_j\}|}{n}.
+\]
+También se usa el \emph{conteo de soporte}, sin dividir entre $n$. Un conjunto es \textbf{frecuente} si su soporte alcanza un umbral, \emph{minsup}. Una \textbf{regla de asociación} es una implicación $A\Rightarrow B$ entre conjuntos disjuntos y no vacíos, con
+\[
+\operatorname{sop}(A\Rightarrow B)=\operatorname{sop}(A\cup B),\qquad
+\operatorname{conf}(A\Rightarrow B)=\frac{\operatorname{sop}(A\cup B)}{\operatorname{sop}(A)}.
+\]
+
+\begin{nota}
+En esta notación, $A\cup B$ es la unión de artículos: un ticket que contiene $A\cup B$ contiene \emph{todos} los de $A$ y \emph{todos} los de $B$. En términos de eventos corresponde a la intersección, $P(A\cap B)$. Esta doble lectura confunde a muchos lectores la primera vez.
+\end{nota}
+
+La minería de reglas se divide en dos pasos~\cite{ais}: (1)~encontrar los conjuntos frecuentes y (2)~formar con ellos las reglas cuya confianza alcanza \emph{minconf}. El primero es el costoso.
+
+\begin{table}[htbp]\centering\small
+\caption{Seis tickets para los ejemplos a mano de los capítulos 5 y 6.}\label{tab:seis}
+\begin{tabular}{cl}\toprule
+Ticket & Artículos\\\midrule
+1 & frijol, queso, tortilla\\
+2 & frijol, tortilla\\
+3 & café, pan\\
+4 & frijol, pan, queso, tortilla\\
+5 & café, pan, queso, tortilla\\
+6 & café, frijol, pan\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{amano}
+En la tabla~\ref{tab:seis}, \{queso, tortilla\} aparece en los tickets 1, 4 y 5: conteo 3 y soporte $3/6=0.50$. El queso aparece en esos mismos tres, y la tortilla en cuatro (1, 2, 4 y 5). Entonces
+\[
+\operatorname{conf}(\text{queso}\Rightarrow\text{tortilla})=\tfrac{3}{3}=1.00,\qquad
+\operatorname{conf}(\text{tortilla}\Rightarrow\text{queso})=\tfrac{3}{4}=0.75.
+\]
+El soporte es simétrico; la confianza, no.
+\end{amano}
+
+\section{Por qué no revisar todo}
+Con $m$ artículos hay $2^m-1$ conjuntos no vacíos. Con 5 son 31; con 32 son más de 4\,294 millones; con 100 superan $10^{30}$. El número de reglas posibles es todavía mayor: $3^m-2^{m+1}+1$, es decir, 180 con solo 5 artículos.
+
+\cod{05_ejemplo}{Búsqueda exhaustiva en los seis tickets con conteo mínimo de 2.}
+
+\section{La propiedad Apriori}
+\begin{ideaclave}
+\textbf{Todo subconjunto de un conjunto frecuente es frecuente.} De manera equivalente, si un conjunto no es frecuente, ninguno de los que lo contienen puede serlo.
+\end{ideaclave}
+
+La demostración cabe en una línea: si $X\subseteq Y$, todo ticket que contiene $Y$ contiene $X$, por lo que $\operatorname{sop}(X)\ge\operatorname{sop}(Y)$. Se dice que el soporte es \emph{antimonótono}: al agregar artículos nunca aumenta. Gracias a ello, descartar un conjunto pequeño elimina de golpe a todos los que lo contienen (figura~\ref{fig:reticula}).
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figuras/f05_reticula}\caption{Retícula de conjuntos de los seis tickets con conteo mínimo de 3 (C: café, F: frijol, P: pan, Q: queso, T: tortilla). Debajo de cada conjunto contado se muestra su soporte. Los 16 conjuntos en gris no se cuentan.}\label{fig:reticula}\end{figure}
+
+\section{El algoritmo}
+Apriori~\cite{apriori} avanza por niveles. Con los conjuntos frecuentes de tamaño $k$, denotados $L_k$, construye los candidatos $C_{k+1}$ y cuenta su soporte en una pasada por los datos.
+
+\begin{enumerate}
+\item Contar los artículos y conservar los frecuentes: $L_1$.
+\item \textbf{Unir:} combinar dos conjuntos de $L_k$ que coinciden en sus primeros $k-1$ artículos (en orden alfabético).
+\item \textbf{Podar:} eliminar el candidato si alguno de sus subconjuntos de tamaño $k$ no está en $L_k$.
+\item \textbf{Contar} los candidatos restantes y conservar los frecuentes: $L_{k+1}$.
+\item Repetir desde el paso 2 hasta que no queden conjuntos frecuentes.
+\end{enumerate}
+
+Ordenar los artículos evita generar el mismo candidato dos veces.
+
+\begin{amano}
+Seis tickets, conteo mínimo de 2; se usan las iniciales C, F, P, Q, T.
+\begin{itemize}
+\item $L_1$: C\,=\,3, F\,=\,4, P\,=\,4, Q\,=\,3, T\,=\,4. Todos son frecuentes.
+\item $C_2$: las 10 parejas. No llegan a 2 las parejas CF, CQ y CT, con un ticket cada una. $L_2$: CP\,=\,3, FP\,=\,2, FQ\,=\,2, FT\,=\,3, PQ\,=\,2, PT\,=\,2, QT\,=\,3.
+\item $C_3$: FP, FQ y FT comparten el prefijo F y dan FPQ, FPT y FQT; PQ y PT dan PQT. La única pareja que empieza con C es CP, así que no se une. Los cuatro pasan la poda porque todas sus parejas están en $L_2$. Conteos: FPQ\,=\,1, FPT\,=\,1, FQT\,=\,2, PQT\,=\,2. $L_3$: FQT y PQT.
+\item $C_4$: FQT y PQT no comparten los dos primeros artículos. No hay candidatos y el algoritmo termina.
+\end{itemize}
+Se contaron $5+10+4=19$ conjuntos en lugar de 31, y se hallaron $5+7+2=14$ frecuentes.
+\end{amano}
+
+\cod{05_apriori}{Apriori desde cero. El resultado coincide con el de la búsqueda exhaustiva.}
+
+La función \texttt{generar\_candidatos} hace la unión y la poda; el resto cuenta. En una implementación real, el conteo usa estructuras como el árbol \emph{hash}, que evita comparar cada ticket con cada candidato.
+
+\section{De los conjuntos a las reglas}
+De un conjunto frecuente con $k$ artículos se pueden formar $2^k-2$ reglas. Todas tienen el mismo soporte, así que solo falta calcular su confianza, y para eso bastan los conteos ya guardados: por la propiedad Apriori, el antecedente también es frecuente. No hay que volver a leer los datos.
+
+\begin{amano}
+Con $Z=\{\text{F},\text{Q},\text{T}\}$, de conteo 2:
+\[
+\begin{aligned}
+\text{FQ}\Rightarrow\text{T}&: 2/2=1.00 & \text{FT}\Rightarrow\text{Q}&: 2/3=0.67 & \text{QT}\Rightarrow\text{F}&: 2/3=0.67\\
+\text{F}\Rightarrow\text{QT}&: 2/4=0.50 & \text{T}\Rightarrow\text{FQ}&: 2/4=0.50 & \text{Q}\Rightarrow\text{FT}&: 2/3=0.67
+\end{aligned}
+\]
+Con $minconf=0.75$ solo queda \{frijol, queso\} $\Rightarrow$ tortilla.
+\end{amano}
+
+También aquí se puede podar. Dentro de un mismo conjunto $Z$, pasar artículos del antecedente al consecuente solo puede bajar la confianza o dejarla igual, porque el denominador $\operatorname{sop}(A)$ crece. Por ejemplo, como FT $\Rightarrow$ Q ya quedó por debajo de 0.75, no hace falta calcular F $\Rightarrow$ QT ni T $\Rightarrow$ FQ.
+
+\cod{05_reglas}{Reglas con confianza mínima de 0.75.}
+
+La última columna es el lift, $\operatorname{conf}(A\Rightarrow B)/\operatorname{sop}(B)$. Con seis tickets los números solo ilustran el cálculo.
+
+\section{Los tickets de la tienda}
+\cod{05_tienda}{Candidatos y conjuntos frecuentes según el soporte mínimo.}
+
+Con 32 productos hay más de 4\,294 millones de conjuntos posibles. Con un soporte de 0.5\,\% Apriori contó 5\,489 y encontró 1\,819 frecuentes. El trabajo depende sobre todo del umbral: al bajarlo de 5\,\% a 0.5\,\%, los candidatos se multiplican por diez.
+
+\cod{05_reglas_tienda}{Las ocho reglas de mayor lift.}
+
+\begin{interpretacion}La mayoría de las reglas describen la misma ocasión de compra: la carne asada. ``Bistec y cerveza $\Rightarrow$ carbón'' tiene confianza de 0.63, cuando el carbón aparece en cerca de 7.5\,\% de los tickets. La primera regla agrega la tortilla y la confianza casi no cambia (0.65), así que aporta muy poco sobre la segunda. Este problema de reglas repetidas se atiende en los capítulos 6 a 8.\end{interpretacion}
+
+\cod{05_mlxtend}{Comprobación con la biblioteca mlxtend.}
+
+\subsection{Cómo elegir el soporte mínimo}
+No existe un valor universal. Si es alto, solo aparecen combinaciones que todos conocen; si es bajo, crecen el tiempo y los patrones accidentales. Conviene empezar alto y bajar, vigilar el número de patrones, y traducir el umbral a casos: 0.5\,\% de 4\,000 tickets son 20 compras. ¿Bastan 20 casos para tomar una decisión?
+
+\section{Mejoras clásicas}
+El costo de Apriori está en las pasadas por los datos y en el número de candidatos. Hay varias ideas para reducirlos:
+\begin{itemize}
+\item \textbf{Reducir transacciones.} Un ticket que no contiene ningún conjunto frecuente de tamaño $k$ no puede contener uno de tamaño $k+1$, y se ignora en adelante.
+\item \textbf{Tablas \emph{hash}.} Al contar los artículos se reparten las parejas en casilleros. Si un casillero completo no alcanza el umbral, ninguna de sus parejas es candidata.
+\item \textbf{Particionar}~\cite{savasere}\textbf{.} Se divide la base en partes que caben en memoria. Un conjunto frecuente en el total debe serlo en al menos una parte. Se buscan los frecuentes de cada parte y una segunda pasada los verifica. La idea facilita el trabajo en paralelo.
+\item \textbf{Muestrear}~\cite{toivonen}\textbf{.} Se mina una muestra con un umbral algo menor y se verifica en la base completa.
+\end{itemize}
+
+\begin{amano}
+¿Cuánto bajar el umbral en una muestra de 1\,000 tickets? Si el soporte real es 0.02, su error estándar en la muestra es
+\[
+\sqrt{\frac{0.02\times0.98}{1\,000}}=0.0044.
+\]
+Un conjunto justo en el umbral tendrá, cerca de la mitad de las veces, un soporte muestral menor que 0.02. Con 0.016, más o menos un error estándar abajo, se pierden menos.
+\end{amano}
+
+\cod{05_muestreo}{Conjuntos frecuentes en una muestra de 1\,000 tickets.}
+
+La muestra recupera 273 de los 278 conjuntos. A cambio, propone 119 que no llegan a 2\,\% en la base completa; se eliminan con una sola pasada de verificación. Los 5 perdidos no se recuperan con esa pasada: el muestreo es rápido, pero aproximado.
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Interpretar la confianza sin compararla con la frecuencia del consecuente.
+\item Confundir $\operatorname{conf}(A\Rightarrow B)$ con $\operatorname{conf}(B\Rightarrow A)$.
+\item Fijar un soporte tan bajo que las reglas descansen en unos cuantos casos.
+\item Dejar en los datos artículos que están en casi todos los registros, como la bolsa de plástico: multiplican los patrones sin informar.
+\item Contar dos veces un producto que aparece en dos renglones del mismo ticket.
+\end{itemize}
+
+\section{Resumen}
+Un conjunto es frecuente si su soporte alcanza un umbral. Como el soporte nunca crece al agregar artículos, Apriori descarta familias completas de conjuntos sin contarlas: une, poda y cuenta por niveles. Las reglas se obtienen después, sin volver a leer los datos. El soporte mínimo gobierna el costo y la cantidad de resultados.
+
+\section{Ejercicios}
+\subsection*{A mano}
+Los ejercicios 1 y 2 usan estos cinco tickets: $T_1=\{A,B,D\}$, $T_2=\{B,C\}$, $T_3=\{A,B,C\}$, $T_4=\{A,D\}$, $T_5=\{A,B,D\}$.
+\begin{enumerate}
+\item Aplique Apriori con conteo mínimo de 2. Muestre $L_1$, $C_2$, $L_2$, $C_3$ y $L_3$, e indique qué candidato se poda sin contarlo.
+\item Obtenga todas las reglas de $\{A,B,D\}$ con confianza de al menos 0.7.
+\item Sea $L_3=\{ABC, ABD, ACD, BCD, BCE, BDE\}$. Genere $C_4$ con unión y poda.
+\item ¿Cuántas reglas se pueden formar con un conjunto de 4 artículos? Compruebe la fórmula $3^m-2^{m+1}+1$ para $m=2$.
+\item Repita el ejemplo de los seis tickets con conteo mínimo de 3. ¿Cuántos conjuntos se cuentan y cuántos son frecuentes? Compare con la figura~\ref{fig:reticula}.
+\item Demuestre que un conjunto frecuente en toda la base es frecuente, con el mismo soporte relativo, en al menos una de sus particiones.
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Obtenga las reglas cuyo consecuente es un solo producto con soporte de al menos 1\,\% y confianza de al menos 70\,\%. ¿Cuántas son?
+\item Mine por separado los tickets de cada sucursal. ¿Qué reglas aparecen en una y no en las otras?
+\item Agregue a Apriori la reducción de transacciones y mida cuántos tickets se revisan en cada nivel.
+\item Programe el algoritmo de partición con 4 partes y verifique que recupera los 278 conjuntos.
+\item Repita el muestreo 50 veces con umbrales de 1.2\,\%, 1.6\,\% y 2\,\%. Compare el promedio de conjuntos perdidos.
+\end{enumerate}
+\material{05\_conjuntos\_frecuentes\_y\_el\_algoritmo\_apriori.ipynb}

@@ -1,0 +1,51 @@
+\chapter{Respuestas de los ejercicios a mano}
+Se incluyen respuestas breves de los ejercicios de la sección \emph{A mano} de cada capítulo.
+
+\section*{Capítulo 1}
+\begin{enumerate}
+\item (a) Clasificación. (b) Asociación. (c) Agrupamiento. (d) Detección de valores atípicos. (e) Predicción numérica.
+\item (a) No: es un cálculo directo. (b) Sí: es una regularidad que no se había planteado; falta validarla. (c) No: es una consulta.
+\item Soporte $=180/2\,000=0.09$; confianza $=180/300=0.60$; lift $=0.60/(240/2\,000)=0.60/0.12=5.0$.
+\item $\binom{60}{2}=1\,770$ parejas; $1\,770\times0.01=17.7$ falsas esperadas; Bonferroni: $0.05/1\,770=0.0000282$.
+\item El rango intercuartílico es 250. Cercas: $400+1.5\times250=775$ y $400+3\times250=1\,150$. El importe de \$900 está entre ambas: es un atípico moderado.
+\item Respuesta abierta.
+\end{enumerate}
+
+\section*{Capítulo 5}
+\begin{enumerate}
+\item $L_1$: $A{:}4$, $B{:}4$, $C{:}2$, $D{:}3$. $C_2$: $AB{:}3$, $AC{:}1$, $AD{:}3$, $BC{:}2$, $BD{:}2$, $CD{:}0$. $L_2$: $AB$, $AD$, $BC$, $BD$. Unión: $ABD$ y $BCD$; $BCD$ se poda porque $CD\notin L_2$. $C_3=\{ABD\}$, con conteo 2. $L_3=\{ABD\}$.
+\item $AB\Rightarrow D$: 2/3; $AD\Rightarrow B$: 2/3; $BD\Rightarrow A$: 2/2; $A\Rightarrow BD$: 2/4; $B\Rightarrow AD$: 2/4; $D\Rightarrow AB$: 2/3. Solo $BD\Rightarrow A$ alcanza 0.7.
+\item La unión da $ABCD$ (de $ABC$ y $ABD$) y $BCDE$ (de $BCD$ y $BCE$). $ABCD$ pasa: $ABC$, $ABD$, $ACD$ y $BCD$ están en $L_3$. $BCDE$ se poda porque falta $CDE$. $C_4=\{ABCD\}$.
+\item $2^4-2=14$. Para $m=2$: $9-8+1=2$, que son $a\Rightarrow b$ y $b\Rightarrow a$.
+\item Se cuentan 5 artículos y 10 parejas: 15 conjuntos. Son frecuentes los 5 artículos y las parejas café--pan, frijol--tortilla y queso--tortilla: 8 en total. Ninguna de esas parejas comparte el primer artículo, así que no hay candidatos de tamaño 3. Coincide con la figura.
+\item Por contradicción: si $X$ no fuera frecuente en ninguna partición, su conteo en cada parte $i$ sería menor que $s\,n_i$. Al sumar, su conteo total sería menor que $s\sum n_i=s\,n$ y no sería frecuente en la base.
+\end{enumerate}
+
+\section*{Capítulo 6}
+\begin{enumerate}
+\item Orden: $A$ (4), $B$ (4), $D$ (3), $C$ (2). De la raíz salen $A{:}4$ y $B{:}1$. De $A{:}4$ salen $B{:}3$ y $D{:}1$; de ese $B{:}3$ salen $D{:}2$ y $C{:}1$. De $B{:}1$ sale $C{:}1$.
+\item Base condicional de $D$: $\langle A,B\rangle{:}2$ y $\langle A\rangle{:}1$. Conteos: $A{:}3$, $B{:}2$. Frecuentes con $D$: $D{:}3$, $AD{:}3$, $BD{:}2$, $ABD{:}2$.
+\item $t(A)=\{1,3,4,5\}$, $t(B)=\{1,2,3,5\}$, $t(D)=\{1,4,5\}$. $t(AB)=\{1,3,5\}$, conteo 3; $t(ABD)=\{1,5\}$, conteo 2. Con diferencias: $t(A)\setminus t(B)=\{4\}$ y $4-1=3$.
+\item Cerrados: $A$, $B$, $AB$, $AD$, $BC$ y $ABD$. No lo son $C$ (igual que $BC$), $D$ (igual que $AD$) ni $BD$ (igual que $ABD$). Maximales: $BC$ y $ABD$.
+\item $BD$ solo está contenido en el cerrado $ABD$: 2. $C$ solo está en $BC$: 2.
+\item Frecuentes: $2^{20}-1=1\,048\,575$. Cerrados: 2 (los dos tickets, con conteos 1 y 2). Maximal: 1 (el de 20 artículos).
+\end{enumerate}
+
+\section*{Capítulo 7}
+\begin{enumerate}
+\item Soporte 0.075; confianza $150/500=0.30$; lift $0.30/0.20=1.5$; leverage $0.075-0.05=0.025$; convicción $0.8/0.7=1.14$; $\chi^2=2\,000\times0.025^2/(0.25\times0.2\times0.75\times0.8)=41.7$; Kulc $=(0.30+0.375)/2=0.3375$; RI $=100/750=0.133$.
+\item Con $n=10\,000$: lift $=150\times10\,000/(500\times400)=7.5$. Kulczynski sigue en 0.3375.
+\item $\sqrt{P(B\mid A)P(A\mid B)}=\sqrt{\frac{P(AB)^2}{P(A)P(B)}}=\frac{P(AB)}{\sqrt{P(A)P(B)}}$. En conteos es $n_{AB}/\sqrt{n_An_B}$: $n$ se cancela.
+\item Norte: 0.50 con promoción y 0.40 sin ella. Sur: 0.10 y 0.05. En ambas zonas es mayor con promoción. En total: $18/100=0.18$ y $33/100=0.33$: se invierte, porque la promoción se concentró en la zona donde se compra menos. La comparación por zona es la adecuada si la zona influyó en quién recibió la promoción.
+\item Bonferroni usa $0.05/5=0.01$ y acepta solo la primera. Los umbrales de Benjamini--Hochberg son 0.01, 0.02, 0.03, 0.04 y 0.05; se cumplen hasta el cuarto ($0.040\le0.04$), así que acepta las cuatro primeras.
+\item Es infinita (el denominador es cero y la regla nunca falla), salvo que $P(B)=1$, caso en que queda indeterminada. Con independencia vale 1.
+\end{enumerate}
+
+\section*{Capítulo 8}
+\begin{enumerate}
+\item Esperado: $20\,\%\times0.40=8\,\%$, con confianza de 45\,\%. Lo observado es casi igual: es redundante.
+\item (a) Monótona. (b) Antimonótona. (c) Monótona. (d) Ninguna; es convertible si se agregan del más barato al más caro.
+\item Cumplen: $a$ (100), $ab$ (80), $abc$ (60), $abd$ (56.7), $ac$ (60), $ad$ (55) y $b$ (60). Se poda en $abcd$ (47.5), $acd$ (43.3), $bc$ (40), $bd$ (35), $c$ (20) y $d$ (10).
+\item Igual frecuencia: \{3, 5\}, \{18, 22\}, \{25, 30\}, \{41, 60\}. Igual anchura, de $57/4=14.25$ años: \{3, 5\}, \{18, 22, 25, 30\}, \{41\}, \{60\}. La segunda deja intervalos con un solo caso; la primera junta 41 con 60.
+\item $1\,000\times800/5\,000=160$. Se observan 60 y el lift es 0.375: correlación negativa.
+\end{enumerate}

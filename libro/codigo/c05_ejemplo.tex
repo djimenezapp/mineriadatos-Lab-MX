@@ -1,0 +1,19 @@
+\begin{codigo}
+from itertools import combinations
+from collections import Counter
+D = [{"tortilla", "frijol", "queso"}, {"tortilla", "frijol"}, {"pan", "café"},
+     {"tortilla", "frijol", "queso", "pan"}, {"tortilla", "queso", "pan", "café"},
+     {"frijol", "pan", "café"}]
+
+def fuerza_bruta(D, minsup):
+    articulos = sorted(set().union(*D))
+    candidatos = [c for k in range(1, len(articulos) + 1) for c in combinations(articulos, k)]
+    conteo = {c: sum(set(c) <= t for t in D) for c in candidatos}
+    return len(candidatos), {c: s for c, s in conteo.items() if s >= minsup}
+
+revisados, F = fuerza_bruta(D, 2)
+print(f"Candidatos revisados: {revisados}   Conjuntos frecuentes: {len(F)}")
+\end{codigo}
+\begin{salida}
+Candidatos revisados: 31   Conjuntos frecuentes: 14
+\end{salida}

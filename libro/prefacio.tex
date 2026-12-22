@@ -1,0 +1,23 @@
+\chapter*{Prefacio}
+\markboth{Prefacio}{}
+Cada compra, consulta médica, viaje en Metro o clic deja un registro. Las organizaciones guardan millones de ellos porque la operación diaria los necesita, no porque alguien haya planeado estudiarlos. La minería de datos se ocupa de ese segundo uso: buscar en datos ya acumulados regularidades que nadie había señalado, comprobar que no son casualidad y convertirlas en algo útil.
+
+Este libro explica cómo funcionan los algoritmos que hacen ese trabajo. Los primeros patrones se encuentran a mano, con seis tickets de compra; después se programan desde cero, se comparan con una biblioteca y se aplican a miles de registros. La experiencia docente del autor en el Instituto Politécnico Nacional muestra que un algoritmo se entiende mejor cuando se ha ejecutado una vez con lápiz y papel.
+
+\subsection*{A quién se dirige}
+Estudiantes de licenciatura y posgrado en computación, ingeniería y ciencia de datos, y profesionistas que trabajan con bases de datos. Se recomiendan bases de programación en Python, probabilidad y estadística, y consultas a bases de datos.
+
+\subsection*{Cómo utilizar el libro}
+Cada capítulo combina objetivos, explicación conceptual, \emph{ejemplos a mano} con pocos datos, código ejecutado, interpretación de resultados, errores frecuentes y ejercicios para resolver a mano y con código. Las respuestas de los ejercicios a mano están en el apéndice. Los recuadros \emph{Salida} muestran lo que imprime el código con pandas~3.0 y scikit-learn~1.9; con otras versiones puede haber diferencias pequeñas. Cada capítulo tiene un notebook en la carpeta \texttt{notebooks}, listo para Jupyter o Google Colab.
+
+\subsection*{Los datos}
+Los capítulos de esta versión comparten un mismo conjunto: 4\,000 tickets de una cadena de abarrotes ficticia. Los datos son \textbf{simulados} con el programa \texttt{codigo/generar\_datos.py}. Tienen una ventaja didáctica: como se conoce la regla con que se generaron, se puede verificar si un algoritmo encuentra lo que de verdad está ahí. No describen a ninguna empresa ni permiten sacar conclusiones sobre el consumo en México.
+
+\subsection*{Fuentes}
+La secuencia de temas toma como guía \emph{Data Mining: Concepts and Techniques} de Han y Kamber~\cite{hankamber}, cuya edición más reciente es la de Han, Pei y Tong~\cite{hanpei}; se recomienda como lectura paralela, junto con \emph{Introduction to Data Mining} de Tan, Steinbach, Karpatne y Kumar~\cite{tan}. La redacción, los ejemplos, los datos, las figuras y el código de este libro son propios.
+
+\subsection*{Relación con otros libros de la colección}
+\emph{Ciencia de Datos con Python}~\cite{jimenezcd} recorre el proyecto completo, del dato a la decisión, y trata con detalle la exploración, el preprocesamiento y las bodegas de datos. \emph{Machine Learning con Python}~\cite{jimenezml} desarrolla los modelos de clasificación, regresión y agrupamiento. \emph{Series de Tiempo con Python}~\cite{jimenezst} estudia los datos ordenados en el tiempo. Este libro se concentra en lo que distingue a la minería de datos: el descubrimiento de patrones, la escala y los datos complejos (flujos, secuencias, grafos, texto y espacio).
+
+\subsection*{Estado de esta edición}
+Versión 0.1. Incluye el capítulo~1 y la Parte~II completa (capítulos 5 a 8). El índice editorial de las páginas siguientes muestra el programa de 32 capítulos.

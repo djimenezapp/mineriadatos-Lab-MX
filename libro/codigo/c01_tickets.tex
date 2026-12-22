@@ -1,0 +1,19 @@
+\begin{codigo}
+ventas["importe"] = ventas.precio * ventas.cantidad
+tickets = ventas.groupby("ticket").agg(
+    fecha=("fecha", "first"), hora=("hora", "first"), sucursal=("sucursal", "first"),
+    pago=("pago", "first"), productos=("producto", "size"), importe=("importe", "sum"))
+tickets["finde"] = tickets.fecha.dt.dayofweek >= 5
+print(tickets[["productos", "importe"]].describe().round(1).to_string())
+\end{codigo}
+\begin{salida}
+       productos  importe
+count     4000.0   4000.0
+mean         4.3    312.4
+std          2.2    442.6
+min          1.0     15.0
+25%          3.0    148.0
+50%          4.0    249.0
+75%          6.0    389.0
+max         13.0  14966.0
+\end{salida}

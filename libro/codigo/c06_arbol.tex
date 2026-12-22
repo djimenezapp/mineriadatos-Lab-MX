@@ -1,0 +1,54 @@
+\begin{codigo}
+from collections import Counter, defaultdict
+D = [{"tortilla", "frijol", "queso"}, {"tortilla", "frijol"}, {"pan", "café"},
+     {"tortilla", "frijol", "queso", "pan"}, {"tortilla", "queso", "pan", "café"},
+     {"frijol", "pan", "café"}]
+
+class Nodo:
+    def __init__(self, articulo, padre):
+        self.articulo, self.padre = articulo, padre
+        self.conteo, self.hijos = 0, {}
+
+def construir(transacciones, minsup):
+    """transacciones: lista de (artículos, multiplicidad)."""
+    frec = Counter()
+    for t, mult in transacciones:
+        for x in t:
+            frec[x] += mult
+    frec = {x: s for x, s in frec.items() if s >= minsup}
+    orden = {x: i for i, x in enumerate(sorted(frec, key=lambda x: (-frec[x], x)))}
+    raiz, enlaces = Nodo(None, None), defaultdict(list)
+    for t, mult in transacciones:
+        nodo = raiz
+        for x in sorted((x for x in t if x in orden), key=orden.get):
+            if x not in nodo.hijos:
+                nodo.hijos[x] = Nodo(x, nodo)
+                enlaces[x].append(nodo.hijos[x])
+            nodo = nodo.hijos[x]
+            nodo.conteo += mult
+    return raiz, enlaces, frec, orden
+
+def imprimir(nodo, nivel=0):
+    for h in nodo.hijos.values():
+        print("   " * nivel + f"{h.articulo}:{h.conteo}")
+        imprimir(h, nivel + 1)
+
+raiz, enlaces, frec, orden = construir([(t, 1) for t in D], 2)
+print("Orden:", ", ".join(f"{x}={frec[x]}" for x in orden))
+imprimir(raiz)
+\end{codigo}
+\begin{salida}
+Orden: frijol=4, pan=4, tortilla=4, café=3, queso=3
+frijol:4
+   tortilla:2
+      queso:1
+   pan:2
+      tortilla:1
+         queso:1
+      café:1
+pan:2
+   café:1
+   tortilla:1
+      café:1
+         queso:1
+\end{salida}

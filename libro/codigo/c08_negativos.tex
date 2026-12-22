@@ -1,0 +1,22 @@
+\begin{codigo}
+X = prod.to_numpy().astype(int)
+C = X.T @ X
+filas = []
+for i, j in combinations(range(X.shape[1]), 2):
+    si, sj = C[i, i] / n, C[j, j] / n
+    if min(si, sj) >= 0.10:
+        filas.append((prod.columns[i], prod.columns[j], C[i, j], n * si * sj, C[i, j] / (n * si * sj)))
+N = pd.DataFrame(filas, columns=["A", "B", "observados", "esperados", "lift"])
+print(N.nsmallest(3, "lift").round(2).to_string(index=False))
+e, d = prod["leche entera"], prod["leche deslactosada"]
+esp = n * e.mean() * d.mean()
+print(f"leche entera y deslactosada: observados={(e & d).sum()}, esperados={esp:.1f}, "
+      f"lift={(e & d).sum() / esp:.2f}")
+\end{codigo}
+\begin{salida}
+         A           B  observados  esperados  lift
+    azúcar  detergente          23      53.05  0.43
+detergente pan de caja          26      55.29  0.47
+   cerveza pan de caja          31      65.64  0.47
+leche entera y deslactosada: observados=15, esperados=59.0, lift=0.25
+\end{salida}

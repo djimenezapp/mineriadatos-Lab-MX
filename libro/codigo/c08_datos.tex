@@ -1,0 +1,42 @@
+\begin{codigo}
+import pathlib
+from collections import defaultdict
+from itertools import combinations
+import numpy as np
+import pandas as pd
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+ventas = pd.read_csv(ruta if ruta.exists() else URL, parse_dates=["fecha"])
+
+def eclat(D, minsup, podar=None):
+    """Eclat del capítulo 6. podar(patrón) = True descarta el patrón y todo lo que lo extiende."""
+    tids, F, visitados = defaultdict(int), {}, [0]
+    for i, t in enumerate(D):
+        for x in t:
+            tids[x] |= 1 << i
+    def extender(prefijo, lista):
+        for i, (x, tx) in enumerate(lista):
+            Z = prefijo + (x,)
+            visitados[0] += 1
+            if podar and podar(Z):
+                continue
+            F[Z] = tx.bit_count()
+            extender(Z, [(y, tx & ty) for y, ty in lista[i + 1:] if (tx & ty).bit_count() >= minsup])
+    extender((), [(x, t) for x, t in sorted(tids.items()) if t.bit_count() >= minsup])
+    return F, visitados[0]
+
+n = ventas.ticket.nunique()
+niveles = {k: [set(g) for _, g in ventas.groupby("ticket")[k]]
+           for k in ["departamento", "categoria", "producto"]}
+print("nivel          artículos  frecuentes al 5 %  umbral reducido  frecuentes")
+for (k, D), s in zip(niveles.items(), [0.10, 0.05, 0.02]):
+    print(f"{k:14s} {ventas[k].nunique():9d} {len(eclat(D, 0.05 * n)[0]):18d} "
+          f"{s:16.0%} {len(eclat(D, s * n)[0]):11d}")
+\end{codigo}
+\begin{salida}
+nivel          artículos  frecuentes al 5 %  umbral reducido  frecuentes
+departamento           6                 50              10%          33
+categoria             20                 89               5%          89
+producto              32                 72               2%         278
+\end{salida}

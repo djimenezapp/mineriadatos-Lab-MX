@@ -1,0 +1,22 @@
+\begin{codigo}
+def eclat(D, minsup):
+    tids = defaultdict(int)                  # cada lista de tickets es un entero de n bits
+    for i, t in enumerate(D):
+        for x in t:
+            tids[x] |= 1 << i
+    F = {}
+    def extender(prefijo, lista):
+        for i, (x, tx) in enumerate(lista):
+            F[prefijo + (x,)] = tx.bit_count()
+            nueva = [(y, tx & ty) for y, ty in lista[i + 1:]]
+            nueva = [(y, tz) for y, tz in nueva if tz.bit_count() >= minsup]
+            if nueva:
+                extender(prefijo + (x,), nueva)
+    extender((), [(x, t) for x, t in sorted(tids.items()) if t.bit_count() >= minsup])
+    return F
+
+print("¿Eclat y FP-growth coinciden?", eclat(D, 2) == F)
+\end{codigo}
+\begin{salida}
+¿Eclat y FP-growth coinciden? True
+\end{salida}

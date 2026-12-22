@@ -1,0 +1,14 @@
+\begin{codigo}
+import random
+random.seed(5)
+muestra = random.sample(T, 1000)
+Fm, _ = apriori(muestra, 0.016 * len(muestra))    # umbral un poco menor: 1.6 %
+real = set(F)
+print(f"Frecuentes reales: {len(real)}   en la muestra: {len(Fm)}")
+print(f"Recuperados: {len(real & set(Fm))}   perdidos: {len(real - set(Fm))}   "
+      f"falsos por verificar: {len(set(Fm) - real)}")
+\end{codigo}
+\begin{salida}
+Frecuentes reales: 278   en la muestra: 392
+Recuperados: 273   perdidos: 5   falsos por verificar: 119
+\end{salida}

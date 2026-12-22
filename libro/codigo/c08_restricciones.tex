@@ -1,0 +1,15 @@
+\begin{codigo}
+D = niveles["producto"]
+precio = ventas.drop_duplicates("producto").set_index("producto").precio.to_dict()
+suma = lambda Z: sum(precio[x] for x in Z)
+todo, v0 = eclat(D, 0.005 * n)
+despues = {Z for Z in todo if suma(Z) <= 100}
+dentro, v1 = eclat(D, 0.005 * n, podar=lambda Z: suma(Z) > 100)
+print(f"Filtrar al final:  {v0} patrones visitados, {len(despues)} cumplen suma <= $100")
+print(f"Podar al buscar:   {v1} patrones visitados, {len(dentro)} cumplen.  "
+      f"¿Mismo resultado? {despues == set(dentro)}")
+\end{codigo}
+\begin{salida}
+Filtrar al final:  1819 patrones visitados, 464 cumplen suma <= $100
+Podar al buscar:   950 patrones visitados, 464 cumplen.  ¿Mismo resultado? True
+\end{salida}

@@ -1,0 +1,27 @@
+\begin{codigo}
+def generar_reglas(F, n, minconf):
+    R = []
+    for Z, s in F.items():
+        for r in range(1, len(Z)):
+            for A in combinations(Z, r):
+                B = tuple(x for x in Z if x not in A)
+                if s / F[A] >= minconf:
+                    R.append((A, B, s / n, s / F[A], (s / F[A]) / (F[B] / n)))
+    return sorted(R, key=lambda r: (-r[3], -r[4], r[0]))
+
+print("regla                          soporte  confianza  lift")
+for A, B, s, c, l in generar_reglas(F2, len(D), 0.75):
+    print(f"{'+'.join(A) + ' → ' + '+'.join(B):30s} {s:7.2f} {c:10.2f} {l:5.2f}")
+\end{codigo}
+\begin{salida}
+regla                          soporte  confianza  lift
+pan+tortilla → queso              0.33       1.00  2.00
+café → pan                        0.50       1.00  1.50
+frijol+queso → tortilla           0.33       1.00  1.50
+pan+queso → tortilla              0.33       1.00  1.50
+queso → tortilla                  0.50       1.00  1.50
+pan → café                        0.50       0.75  1.50
+tortilla → queso                  0.50       0.75  1.50
+frijol → tortilla                 0.50       0.75  1.12
+tortilla → frijol                 0.50       0.75  1.12
+\end{salida}

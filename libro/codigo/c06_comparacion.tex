@@ -1,0 +1,21 @@
+\begin{codigo}
+import pathlib
+import pandas as pd
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+ventas = pd.read_csv(ruta if ruta.exists() else URL)
+T = [set(g) for _, g in ventas.groupby("ticket")["producto"]]
+print("minsup  frecuentes  cerrados  maximales  ¿coinciden?")
+for s in [0.02, 0.01, 0.005, 0.002]:
+    E, G = eclat(T, s * len(T)), fpgrowth([(t, 1) for t in T], s * len(T))
+    c, mx = cerrados_maximales(E)
+    print(f"{s:6.3f} {len(E):11d} {len(c):9d} {len(mx):10d}  {E == G}")
+\end{codigo}
+\begin{salida}
+minsup  frecuentes  cerrados  maximales  ¿coinciden?
+ 0.020         278       278        142  True
+ 0.010         741       741        341  True
+ 0.005        1819      1816        786  True
+ 0.002        5813      5669       2079  True
+\end{salida}

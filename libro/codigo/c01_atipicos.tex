@@ -1,0 +1,25 @@
+\begin{codigo}
+tickets["piezas"] = ventas.groupby("ticket").cantidad.sum()
+def limite_superior(x):                      # cerca externa de Tukey en escala logarítmica
+    q1, q3 = np.log(x).quantile([0.25, 0.75])
+    return np.exp(q3 + 3 * (q3 - q1))
+for col in ["importe", "piezas"]:
+    lim = limite_superior(tickets[col])
+    print(f"{col}: límite = {lim:,.0f}, tickets por encima = {(tickets[col] > lim).sum()}")
+tickets["piezas_por_producto"] = tickets.piezas / tickets.productos
+print(tickets.piezas_por_producto.describe()[["50%", "75%", "max"]].round(2).to_dict())
+raros = tickets[tickets.piezas_por_producto > 5]
+print(f"Tickets con más de 5 piezas por producto: {len(raros)}")
+print(raros.nlargest(3, "piezas")[["productos", "piezas", "importe"]].to_string())
+\end{codigo}
+\begin{salida}
+importe: límite = 7,063, tickets por encima = 4
+piezas: límite = 152, tickets por encima = 5
+{'50%': 1.33, '75%': 1.5, 'max': 39.0}
+Tickets con más de 5 piezas por producto: 17
+        productos  piezas  importe
+ticket                            
+1235            8     233    14966
+2452            8     199    12184
+3202            7     199     7568
+\end{salida}
