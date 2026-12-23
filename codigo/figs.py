@@ -193,3 +193,76 @@ for y, t in [(2, "Departamento"), (1, "Categoría"), (0, "Producto")]:
     ax.text(-1.9, y, t, va="center", fontsize=9, color="#555", style="italic")
 ax.set_xlim(-2, 8.9); ax.set_ylim(-.5, 2.5); ax.axis("off")
 guardar(fig, "f08_jerarquia")
+
+# ---------- f02_ganancia: ganancia de información según el corte
+c2 = celdas("02"); amb2 = {"np": np}
+exec(c2["entropia"].split("g, corte = mejor_corte([80")[0], amb2)
+H = amb2["H"]
+vv = ventas.assign(importe=ventas.precio * ventas.cantidad)
+tk = vv.groupby("ticket").agg(importe=("importe", "sum"), pago=("pago", "first"), k=("producto", "size"), z=("cantidad", "sum"))
+tk = tk[tk.z / tk.k <= 5]
+xs = tk.importe.to_numpy(); ys = (tk.pago == "tarjeta").astype(int).to_numpy()
+cs = np.arange(40, 901, 5)
+gs = [H(ys) - ((xs <= c).mean() * H(ys[xs <= c]) + (xs > c).mean() * H(ys[xs > c])) for c in cs]
+b = int(np.argmax(gs))
+fig, ax = plt.subplots(figsize=(6.4, 2.9))
+ax.plot(cs, gs, color=PET, lw=1.8); ax.axvline(366.5, color=AMB, lw=1.4)
+ax.text(378, max(gs) * 1.05, "corte elegido: $366.5", color=AMB, weight="bold", fontsize=9)
+ax.set_ylim(0, max(gs) * 1.15); ax.set_xlabel("Corte del importe ($)"); ax.set_ylabel("Ganancia (bits)")
+guardar(fig, "f02_ganancia")
+
+# ---------- f03_estrella
+fig, ax = plt.subplots(figsize=(8.2, 3.9))
+def tabla(x, y, titulo, campos, color):
+    alto = .34 * len(campos) + .42
+    ax.add_patch(plt.Rectangle((x, y - alto), 2.3, alto, fc="white", ec=color, lw=1.3, zorder=2))
+    ax.add_patch(plt.Rectangle((x, y - .38), 2.3, .38, fc=color, ec=color, zorder=3))
+    ax.text(x + 1.15, y - .19, titulo, ha="center", va="center", color="white", weight="bold", fontsize=9.5, zorder=4)
+    for i, c in enumerate(campos):
+        ax.text(x + .12, y - .57 - .34 * i, c, va="center", fontsize=8.8, zorder=4, weight="bold" if c.startswith("id_") else "normal")
+tabla(3.2, 3.3, "hechos", ["id_fecha", "id_producto", "id_sucursal", "ticket", "cantidad", "importe"], AMB)
+tabla(-.4, 3.9, "dim_fecha", ["id_fecha", "fecha", "mes", "finde"], PET)
+tabla(-.4, 1.6, "dim_sucursal", ["id_sucursal", "sucursal"], PET)
+tabla(6.8, 3.4, "dim_producto", ["id_producto", "producto", "categoria", "departamento", "precio"], PET)
+for (x0, y0), (x1, y1) in [((1.9, 3.33), (3.2, 2.73)), ((1.9, 1.03), (3.2, 2.05)), ((6.8, 2.83), (5.5, 2.39))]:
+    ax.plot([x0, x1], [y0, y1], color=ACE, lw=1.4, zorder=1)
+ax.set_xlim(-.5, 9.2); ax.set_ylim(.4, 4.0); ax.axis("off")
+guardar(fig, "f03_estrella")
+
+# ---------- f04_cuboides
+f = pd.read_csv(RAIZ / "datos" / "tickets_abarrotes.csv", parse_dates=["fecha"]).drop_duplicates("ticket")
+f = f.assign(semana=f.fecha.dt.isocalendar().week.astype(int))
+D3 = ["sucursal", "semana", "hora"]
+fig, ax = plt.subplots(figsize=(7.6, 3.9)); pos = {}
+for k in range(4):
+    cs = list(combinations(D3, k))
+    for i, c in enumerate(cs):
+        pos[c] = ((i - (len(cs) - 1) / 2) * 3.1, -k)
+for c in pos:
+    hijos = [p for p in pos if len(p) == len(c) + 1 and set(c) < set(p)]
+    sz = {p: len(f.groupby(list(p))) for p in hijos}
+    for p in hijos:
+        m = p == min(hijos, key=lambda q: sz[q])
+        ax.plot([pos[c][0], pos[p][0]], [pos[c][1], pos[p][1]], color=AMB if m else "#C9D2D6", lw=2 if m else .9, zorder=2 if m else 1)
+for c, (x, y) in pos.items():
+    nn = len(f.groupby(list(c))) if c else 1
+    ax.text(x, y, (", ".join(c) if c else "todos") + f"\n{nn:,} celda" + ("s" if nn > 1 else ""), ha="center", va="center", fontsize=8.8,
+            color="white", weight="bold", zorder=3, bbox=dict(boxstyle="round,pad=.38", fc=PET, ec="none"))
+    print(c, nn)
+ax.set_xlim(-4.8, 4.8); ax.set_ylim(-3.45, .45); ax.axis("off")
+guardar(fig, "f04_cuboides")
+
+# ---------- f04_excepciones
+dep = pd.read_csv(RAIZ / "datos" / "tickets_abarrotes.csv", parse_dates=["fecha"])
+dep["d"] = dep.fecha.dt.dayofweek >= 5
+O = dep.pivot_table(index="categoria", columns="d", values="ticket", aggfunc="nunique")
+E_ = np.outer(O.sum(axis=1), O.sum()) / O.to_numpy().sum()
+r = ((O - E_) / np.sqrt(E_))[True].sort_values()
+fig, ax = plt.subplots(figsize=(6.6, 4.3))
+ax.barh(r.index, r, color=[AMB if abs(x) > 3 else "#C3D0D6" for x in r], height=.72)
+for y_, x in enumerate(r):
+    ax.text(x + (.15 if x >= 0 else -.15), y_, f"{x:.1f}", va="center", ha="left" if x >= 0 else "right", fontsize=8, color="#444")
+ax.axvline(0, color="#777", lw=.8); ax.set_xlim(-6.2, 11); ax.tick_params(axis="y", length=0, labelsize=9)
+ax.spines["left"].set_visible(False); ax.set_xlabel("Residuo estandarizado en fin de semana")
+guardar(fig, "f04_excepciones")
+print((r.abs() > 3).sum(), "categorías con |residuo| > 3 de", len(r))

@@ -1,0 +1,15 @@
+\begin{codigo}
+from mlxtend.frequent_patterns import apriori, association_rules
+def minar(df):
+    M = pd.crosstab(df.ticket, df["producto"]).astype(bool)
+    F = apriori(M, min_support=0.02, use_colnames=True)
+    return F, association_rules(F, metric="confidence", min_threshold=0.6)
+for titulo, df in [("sin limpiar", s), ("limpios", c), ("originales", ventas)]:
+    F, R = minar(df)
+    print(f"{titulo:12s} conjuntos frecuentes: {len(F):4d}   reglas: {len(R):3d}")
+\end{codigo}
+\begin{salida}
+sin limpiar  conjuntos frecuentes:  113   reglas:   1
+limpios      conjuntos frecuentes:  278   reglas:  82
+originales   conjuntos frecuentes:  278   reglas:  82
+\end{salida}

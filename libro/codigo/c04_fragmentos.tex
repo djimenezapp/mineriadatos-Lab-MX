@@ -1,0 +1,21 @@
+\begin{codigo}
+rng = np.random.default_rng(4)
+G = pd.DataFrame(rng.integers(0, 10, (5000, 60)), columns=[f"d{i}" for i in range(60)])
+indice = {}
+for a in range(0, 60, 3):                                  # 20 fragmentos de 3 dimensiones
+    frag = list(G.columns[a:a + 3])
+    for k in (1, 2, 3):
+        for c in combinations(frag, k):
+            for valores, filas_c in G.groupby(list(c)).indices.items():
+                indice[(c, tuple(int(x) for x in np.atleast_1d(valores)))] = frozenset(filas_c.tolist())
+print(f"Cuboides del cubo completo: 2^60 = {2 ** 60:.2e}   en los fragmentos: {20 * 7}")
+print(f"Celdas guardadas: {len(indice):,}")
+q = indice[(("d0", "d1"), (3, 7))] & indice[(("d30",), (5,))]
+real = ((G.d0 == 3) & (G.d1 == 7) & (G.d30 == 5)).sum()
+print(f"Consulta d0=3, d1=7, d30=5:  con fragmentos = {len(q)}, con la tabla = {real}")
+\end{codigo}
+\begin{salida}
+Cuboides del cubo completo: 2^60 = 1.15e+18   en los fragmentos: 140
+Celdas guardadas: 26,474
+Consulta d0=3, d1=7, d30=5:  con fragmentos = 5, con la tabla = 5
+\end{salida}

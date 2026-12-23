@@ -1,0 +1,20 @@
+\begin{codigo}
+filas = list(t[dims].itertuples(index=False, name=None))
+def cubo_completo(filas, m):
+    """Cuenta las 2^m generalizaciones de cada fila; '*' significa 'todos'."""
+    cubo = defaultdict(int)
+    mascaras = [set(c) for k in range(m + 1) for c in combinations(range(m), k)]
+    for f in filas:
+        for M in mascaras:
+            cubo[tuple(f[i] if i in M else "*" for i in range(m))] += 1
+    return cubo
+cubo = cubo_completo(filas, len(dims))
+print(f"Cuboides: {2 ** len(dims)}   celdas no vacías: {len(cubo):,}   filas de la tabla: {len(filas):,}")
+print("Total:", cubo[("*",) * 6], "  Coyoacán, sábado:", cubo[("Coyoacán", "*", "sá", "*", "*", "*")])
+print(f"Celdas con conteo de 1: {sum(c == 1 for c in cubo.values()) / len(cubo):.0%}")
+\end{codigo}
+\begin{salida}
+Cuboides: 64   celdas no vacías: 51,771   filas de la tabla: 4,000
+Total: 4000   Coyoacán, sábado: 131
+Celdas con conteo de 1: 52%
+\end{salida}

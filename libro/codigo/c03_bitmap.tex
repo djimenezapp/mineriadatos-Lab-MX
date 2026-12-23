@@ -1,0 +1,15 @@
+\begin{codigo}
+def mapa(columna):
+    m = {}
+    for i, valor in enumerate(columna):
+        m[valor] = m.get(valor, 0) | (1 << i)
+    return m
+suc, dep = mapa(cubo.sucursal), mapa(cubo.departamento)
+filas = suc["Coyoacán"] & (dep["hogar"] | dep["lácteos"])
+print("Con mapas de bits:", filas.bit_count())
+print("Con un filtro:    ", ((cubo.sucursal == "Coyoacán") & cubo.departamento.isin(["hogar", "lácteos"])).sum())
+\end{codigo}
+\begin{salida}
+Con mapas de bits: 929
+Con un filtro:     929
+\end{salida}

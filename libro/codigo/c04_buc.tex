@@ -1,0 +1,40 @@
+\begin{codigo}
+def buc(filas, m, minsup):
+    salida, revisadas = {}, [0]
+    def recorrer(particion, celda, d0):
+        salida[tuple(celda)] = len(particion)
+        for d in range(d0, m):
+            grupos = defaultdict(list)
+            for f in particion:
+                grupos[f[d]].append(f)
+            for valor, sub in grupos.items():
+                revisadas[0] += 1
+                if len(sub) >= minsup:                    # poda: propiedad Apriori
+                    celda[d] = valor
+                    recorrer(sub, celda, d + 1)
+                    celda[d] = "*"
+    recorrer(filas, ["*"] * m, 0)
+    return salida, revisadas[0]
+
+ejemplo = [("Centro", "finde", "tarjeta"), ("Centro", "finde", "tarjeta"), ("Centro", "semana", "efectivo"),
+           ("Coyoacán", "finde", "tarjeta"), ("Coyoacán", "semana", "efectivo")]
+res, rev = buc(ejemplo, 3, 2)
+print(f"Ejemplo: {len(cubo_completo(ejemplo, 3))} celdas en total, {rev} revisadas, {len(res)} con conteo >= 2")
+for celda, n in res.items():
+    print("  ", ", ".join(celda), ":", n)
+\end{codigo}
+\begin{salida}
+Ejemplo: 21 celdas en total, 17 revisadas, 12 con conteo >= 2
+   *, *, * : 5
+   Centro, *, * : 3
+   Centro, finde, * : 2
+   Centro, finde, tarjeta : 2
+   Centro, *, tarjeta : 2
+   Coyoacán, *, * : 2
+   *, finde, * : 3
+   *, finde, tarjeta : 3
+   *, semana, * : 2
+   *, semana, efectivo : 2
+   *, *, tarjeta : 3
+   *, *, efectivo : 2
+\end{salida}

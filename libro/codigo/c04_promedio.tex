@@ -1,0 +1,32 @@
+\begin{codigo}
+importes = [f + (x,) for f, x in zip(filas, t.importe)]
+def buc_promedio(filas, m, k, minimo, podar):
+    salida, revisadas = {}, [0]
+    def recorrer(part, celda, d0):
+        val = [f[-1] for f in part]
+        if sum(val) / len(val) >= minimo:
+            salida[tuple(celda)] = sum(val) / len(val)
+        for d in range(d0, m):
+            grupos = defaultdict(list)
+            for f in part:
+                grupos[f[d]].append(f)
+            for valor, sub in grupos.items():
+                revisadas[0] += 1
+                if len(sub) < k:
+                    continue
+                if podar and sum(sorted((f[-1] for f in sub), reverse=True)[:k]) / k < minimo:
+                    continue
+                celda[d] = valor
+                recorrer(sub, celda, d + 1)
+                celda[d] = "*"
+    recorrer(filas, ["*"] * m, 0)
+    return salida, revisadas[0]
+A, ra = buc_promedio(importes, 6, 20, 600, podar=False)
+B, rb = buc_promedio(importes, 6, 20, 600, podar=True)
+print(f"Celdas con al menos 20 tickets e importe medio >= $600: {len(A)}")
+print(f"Revisadas solo con el conteo: {ra:,}   con la cota de los 20 mayores: {rb:,}   ¿Igual? {A == B}")
+\end{codigo}
+\begin{salida}
+Celdas con al menos 20 tickets e importe medio >= $600: 101
+Revisadas solo con el conteo: 12,652   con la cota de los 20 mayores: 3,859   ¿Igual? True
+\end{salida}

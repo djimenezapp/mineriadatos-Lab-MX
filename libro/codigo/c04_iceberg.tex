@@ -1,0 +1,14 @@
+\begin{codigo}
+print("minsup  celdas iceberg  revisadas  % del cubo  ¿correcto?")
+for s in [2, 5, 20, 100]:
+    ice, rev = buc(filas, 6, s)
+    ok = ice == {c: n for c, n in cubo.items() if n >= s}
+    print(f"{s:6d} {len(ice):15,d} {rev:10,d} {100 * len(ice) / len(cubo):10.1f}%  {ok}")
+\end{codigo}
+\begin{salida}
+minsup  celdas iceberg  revisadas  % del cubo  ¿correcto?
+     2          24,756     45,273       47.8%  True
+     5           8,875     31,797       17.1%  True
+    20           1,943     12,652        3.8%  True
+   100             250      2,969        0.5%  True
+\end{salida}

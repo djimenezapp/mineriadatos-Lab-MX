@@ -2,7 +2,7 @@
 
 **Patrones, reglas, grupos y datos complejos: algoritmos, código y casos**
 
-Daniel Jiménez Alcantar · Versión 0.1 · Diciembre de 2026
+Daniel Jiménez Alcantar · Versión 0.2 · Diciembre de 2026
 
 Cada capítulo combina explicación conceptual, ejemplos resueltos a mano, algoritmos programados desde cero, interpretación de resultados y ejercicios.
 
@@ -15,9 +15,9 @@ Cada capítulo combina explicación conceptual, ejemplos resueltos a mano, algor
 |---|---|---|---|
 | | **Parte I. Fundamentos** | | |
 | 1 | Introducción a la minería de datos | [PDF](pdf/Capitulo_01_Introduccion_a_la_mineria_de_datos.pdf) | [Abrir en Colab](https://colab.research.google.com/github/djimenezapp/mineriadatos-Lab-MX/blob/main/notebooks/01_introduccion_a_la_mineria_de_datos.ipynb) |
-| 2 | Preparar los datos para la minería | En plan | |
-| 3 | Bodegas de datos y análisis OLAP | En plan | |
-| 4 | Cómputo de cubos y generalización de datos | En plan | |
+| 2 | Preparar los datos para la minería | [PDF](pdf/Capitulo_02_Preparar_los_datos_para_la_mineria.pdf) | [Abrir en Colab](https://colab.research.google.com/github/djimenezapp/mineriadatos-Lab-MX/blob/main/notebooks/02_preparar_los_datos_para_la_mineria.ipynb) |
+| 3 | Bodegas de datos y análisis OLAP | [PDF](pdf/Capitulo_03_Bodegas_de_datos_y_analisis_OLAP.pdf) | [Abrir en Colab](https://colab.research.google.com/github/djimenezapp/mineriadatos-Lab-MX/blob/main/notebooks/03_bodegas_de_datos_y_analisis_olap.ipynb) |
+| 4 | Cómputo de cubos y generalización de datos | [PDF](pdf/Capitulo_04_Computo_de_cubos_y_generalizacion_de_datos.pdf) | [Abrir en Colab](https://colab.research.google.com/github/djimenezapp/mineriadatos-Lab-MX/blob/main/notebooks/04_computo_de_cubos_y_generalizacion_de_datos.ipynb) |
 | | **Parte II. Patrones frecuentes y asociación** | | |
 | 5 | Conjuntos frecuentes y el algoritmo Apriori | [PDF](pdf/Capitulo_05_Conjuntos_frecuentes_y_el_algoritmo_Apriori.pdf) | [Abrir en Colab](https://colab.research.google.com/github/djimenezapp/mineriadatos-Lab-MX/blob/main/notebooks/05_conjuntos_frecuentes_y_el_algoritmo_apriori.ipynb) |
 | 6 | FP-growth, Eclat y conjuntos cerrados | [PDF](pdf/Capitulo_06_FP_growth_Eclat_y_conjuntos_cerrados.pdf) | [Abrir en Colab](https://colab.research.google.com/github/djimenezapp/mineriadatos-Lab-MX/blob/main/notebooks/06_fp_growth_eclat_y_conjuntos_cerrados.ipynb) |
@@ -83,4 +83,4 @@ En Overleaf basta con subir la carpeta `libro/` y compilar `main.tex`. La acció
 
 ## Cómo citar
 
-> Jiménez Alcantar, D. (2026). *Minería de Datos con Python* (versión 0.1). https://github.com/djimenezapp/mineriadatos-Lab-MX
+> Jiménez Alcantar, D. (2026). *Minería de Datos con Python* (versión 0.2). https://github.com/djimenezapp/mineriadatos-Lab-MX

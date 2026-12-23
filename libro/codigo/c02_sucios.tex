@@ -1,0 +1,24 @@
+\begin{codigo}
+import pathlib
+import numpy as np
+import pandas as pd
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+ventas = pd.read_csv(ruta if ruta.exists() else URL, parse_dates=["fecha"])
+rng = np.random.default_rng(2)
+s = ventas[["ticket", "fecha", "sucursal", "producto", "precio", "cantidad"]].copy()
+u = rng.random(len(s))
+s.loc[u < 0.15, "producto"] = s["producto"].str.upper()              # MAYÚSCULAS
+s.loc[(u >= 0.15) & (u < 0.30), "producto"] = s["producto"] + " "    # espacio al final
+quitar = str.maketrans("áéíóúñ", "aeioun")
+s.loc[(u >= 0.30) & (u < 0.45), "producto"] = s["producto"].str.translate(quitar)
+s["precio"] = s.precio.astype(float).mask(rng.random(len(s)) < 0.04)  # precios faltantes
+s = pd.concat([s, s.sample(300, random_state=2)], ignore_index=True)  # renglones repetidos
+print(f"Renglones: {len(s)}   productos distintos: {s['producto'].nunique()} (en realidad son 32)")
+print(f"Precios faltantes: {s.precio.isna().sum()}   repetidos exactos: {s.duplicated().sum()}")
+\end{codigo}
+\begin{salida}
+Renglones: 17556   productos distintos: 102 (en realidad son 32)
+Precios faltantes: 700   repetidos exactos: 300
+\end{salida}

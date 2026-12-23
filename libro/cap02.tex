@@ -1,0 +1,157 @@
+\chapter{Preparar los datos para la minería}
+\begin{objetivos}
+\item Medir cómo los errores de captura cambian los patrones que se encuentran.
+\item Suavizar, normalizar y discretizar atributos a mano y con código.
+\item Detectar atributos redundantes con correlación y $\chi^2$.
+\item Elegir un corte con ganancia de información.
+\item Obtener una muestra que conserve las clases poco comunes.
+\end{objetivos}
+
+\begin{nota}
+Este capítulo es una síntesis enfocada en la minería. El preprocesamiento completo (faltantes, imputación, atípicos, integración, reducción y \emph{pipelines}) se desarrolla en los capítulos 9 a 14 de \emph{Ciencia de Datos con Python}~\cite{jimenezcd}.
+\end{nota}
+
+\section{Datos sucios, patrones falsos}
+Los algoritmos de minería comparan valores de manera literal. Para una persona, ``Azúcar'', ``azucar'' y ``azúcar '' (con un espacio al final) son lo mismo; para un programa son tres productos. Para medir el daño, se introducen errores comunes en los tickets del capítulo~1.
+
+\cod{02_sucios}{Errores de captura agregados a propósito.}
+
+Los 32 productos se convirtieron en 102. La limpieza sigue un orden que importa: quitar repetidos, unificar los nombres contra un catálogo y, solo entonces, completar los precios con la mediana de \emph{cada producto}.
+
+\cod{02_limpieza}{Repetidos, nombres y faltantes.}
+\cod{02_efecto}{Minería con los datos sucios, los limpios y los originales.}
+
+\begin{interpretacion}Con los datos sucios sobrevive \emph{una} de las 82 reglas. Nada falló: el programa terminó sin errores y entregó un resultado. Los errores reparten el soporte de cada producto entre sus variantes y casi ninguna combinación alcanza el umbral. Después de limpiar se recuperan los mismos totales que con los datos originales. En la práctica no existe un original para comparar, y por eso se revisan los valores distintos de cada atributo antes de minar.\end{interpretacion}
+
+La calidad tiene varias dimensiones: \emph{exactitud}, \emph{completitud}, \emph{consistencia}, \emph{oportunidad}, \emph{credibilidad} e \emph{interpretabilidad}. Un mismo conjunto puede servir para un análisis y no para otro.
+
+\section{Suavizar el ruido}
+El \emph{ruido} es la variación aleatoria de una medición. Una forma sencilla de reducirlo es ordenar los valores, repartirlos en grupos de igual tamaño y sustituir cada valor por un representante de su grupo.
+
+\begin{amano}
+Valores ordenados: 12, 15, 18, 22, 24, 29, 31, 35 y 48. Con tres grupos de tres:
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+ & Grupo 1 & Grupo 2 & Grupo 3\\\midrule
+Original & 12, 15, 18 & 22, 24, 29 & 31, 35, 48\\
+Por medias & 15, 15, 15 & 25, 25, 25 & 38, 38, 38\\
+Por fronteras & 12, 12, 18 & 22, 22, 29 & 31, 31, 48\\\bottomrule
+\end{tabular}\end{center}
+Por fronteras, cada valor toma el extremo más cercano de su grupo. El 15 está a la misma distancia de 12 y de 18; aquí el empate se asigna a la inferior.
+\end{amano}
+
+\cod{02_suavizado}{Comprobación del suavizado.}
+
+Suavizar también borra información. Si lo que se busca son valores extremos, es la operación equivocada.
+
+\section{Poner los atributos en la misma escala}
+En un algoritmo basado en distancias, un importe en pesos pesa cientos de veces más que un número de productos. Las tres normalizaciones comunes son
+\[
+x'=\frac{x-\min}{\max-\min},\qquad x'=\frac{x-\bar x}{s},\qquad x'=\frac{x}{10^{\,j}},
+\]
+llamadas mín-máx, puntuación $z$ y escala decimal, donde $j$ es el menor entero con el que todos los $|x'|<1$.
+
+\begin{amano}
+Un importe de \$400, en datos con mínimo 50, máximo 850, media 300 y desviación 200, se transforma en
+\[
+\frac{400-50}{850-50}=0.4375,\qquad \frac{400-300}{200}=0.5,\qquad \frac{400}{10^3}=0.4.
+\]
+Si apareciera una compra de \$15\,000, mín-máx enviaría los \$400 a $350/14\,950=0.023$ y casi todos los tickets quedarían pegados al cero. Con valores extremos es preferible la mediana y el rango intercuartílico, o una transformación logarítmica.
+\end{amano}
+
+\section{Atributos redundantes}
+Dos atributos que dicen lo mismo alargan los patrones y cuentan doble en las distancias. En los numéricos se revisa la correlación de Pearson; en los categóricos, la prueba $\chi^2$ sobre su tabla de contingencia, que compara cada conteo observado $o$ con el esperado bajo independencia $e$:
+\[
+\chi^2=\sum\frac{(o-e)^2}{e},\qquad e=\frac{\text{total del renglón}\times\text{total de la columna}}{n}.
+\]
+
+\begin{amano}
+De 200 tickets, 60 son de fin de semana (40 con tarjeta, 20 en efectivo) y 140 entre semana (60 y 80). Cada columna suma 100, así que los esperados son $60\times100/200=30$ y $140\times100/200=70$:
+\[
+\chi^2=\frac{(40-30)^2}{30}+\frac{(20-30)^2}{30}+\frac{(60-70)^2}{70}+\frac{(80-70)^2}{70}=9.52.
+\]
+Con un grado de libertad el valor crítico al 5\,\% es 3.84: hay evidencia de asociación. Su intensidad se mide con la V de Cramér, que en una tabla con dos renglones o dos columnas es $\sqrt{\chi^2/n}=\sqrt{9.52/200}=0.22$: débil a moderada.
+\end{amano}
+
+\cod{02_redundancia}{Correlación entre atributos numéricos y asociación entre sucursal y forma de pago.}
+
+\begin{interpretacion}Productos y piezas tienen correlación de 0.92: para agrupar tickets basta con uno. La sucursal y la forma de pago muestran una asociación estadísticamente clara ($p$ muy pequeña), pero mínima ($V=0.07$). Con miles de registros casi cualquier diferencia resulta significativa; hay que mirar también su tamaño.\end{interpretacion}
+
+\section{Discretizar con ayuda de la clase}
+Los intervalos de igual anchura o igual frecuencia, que se usan en el capítulo~8, ignoran para qué se van a emplear. Si existe una clase, conviene elegir el corte que mejor la separa. El desorden de un conjunto $S$ con proporciones de clase $p_i$ se mide con la \textbf{entropía}:
+\[
+H(S)=-\sum_i p_i\log_2 p_i.
+\]
+Vale 0 si todos son de la misma clase y 1 bit con dos clases en partes iguales. La \textbf{ganancia} de un corte es lo que baja la entropía al dividir $S$ en $S_1$ y $S_2$:
+\[
+G=H(S)-\frac{|S_1|}{|S|}H(S_1)-\frac{|S_2|}{|S|}H(S_2).
+\]
+
+\begin{amano}
+Ocho tickets, con su importe y si pagaron con tarjeta (1) o en efectivo (0):
+\begin{center}\small
+\begin{tabular}{lcccccccc}\toprule
+Importe & 80 & 120 & 200 & 260 & 310 & 400 & 520 & 700\\
+Tarjeta & 0 & 0 & 0 & 1 & 0 & 1 & 1 & 1\\\bottomrule
+\end{tabular}\end{center}
+Hay cuatro de cada clase: $H(S)=1$. Con el corte en 230, a la izquierda quedan tres ceros ($H=0$) y a la derecha cuatro unos y un cero:
+\[
+H=-\tfrac45\log_2\tfrac45-\tfrac15\log_2\tfrac15=0.722,\qquad G=1-\tfrac58(0.722)=0.549.
+\]
+El corte en 355 da exactamente la misma ganancia, por simetría. Entre 260 y 310 la ganancia es menor.
+\end{amano}
+
+\cod{02_entropia}{Búsqueda del mejor corte.}
+
+\figura[0.82]{f02_ganancia}{Ganancia de información para distintos cortes del importe.}
+
+El corte separa a los tickets en dos grupos donde el pago con tarjeta pasa de 31\,\% a 76\,\%. La curva, sin embargo, es bastante plana alrededor del máximo: \$350 o \$400 servirían casi igual, y un número redondo es más fácil de comunicar.
+
+El procedimiento puede repetirse en cada parte para obtener más intervalos, con un criterio que indique cuándo detenerse~\cite{irani}. ChiMerge~\cite{kerber} recorre el camino inverso: empieza con muchos intervalos y une los vecinos cuyas clases se distribuyen de forma parecida según la $\chi^2$. Este mismo cálculo de ganancia es el que usan los árboles de decisión (capítulo~9).
+
+\begin{nota}
+Un corte elegido con la clase \emph{ya aprendió} de ella. Debe calcularse solo con los datos de entrenamiento; si se usan todos, la evaluación del modelo queda inflada.
+\end{nota}
+
+\section{Reducir sin perder lo importante}
+Hay tres maneras de trabajar con menos datos: quitar \emph{atributos} (selección o proyección, como el análisis de componentes principales), quitar \emph{registros} (muestreo) o guardar un \emph{resumen} (histogramas, modelos, agregados como los del capítulo~4). El muestreo simple tiene un riesgo cuando una clase es rara.
+
+\begin{amano}
+Si 2.5\,\% de los tickets son grandes, la probabilidad de que una muestra de 200 no contenga ninguno es, aproximadamente, $0.975^{200}=0.006$. Parece poca, pero al dividir la muestra en 10 partes de 20 para validar un modelo, cada parte tiene $0.975^{20}=0.60$: seis de cada diez quedarían sin casos.
+\end{amano}
+
+\cod{02_muestreo}{Muestreo simple y estratificado repetido 500 veces.}
+
+El muestreo \textbf{estratificado} toma la misma fracción de cada grupo y conserva la proporción. También existe el muestreo \emph{por conglomerados}, que elige grupos completos, por ejemplo, todos los tickets de algunos días: es más barato, pero más variable.
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Minar sin revisar la lista de valores distintos de cada atributo.
+\item Completar faltantes con la media general, sin considerar el grupo.
+\item Borrar los valores extremos por costumbre, sin saber qué son.
+\item Calcular normalizaciones y cortes con todos los datos antes de separar la prueba.
+\item Concluir que dos atributos son redundantes solo porque $p<0.05$.
+\end{itemize}
+
+\section{Resumen}
+Un error de captura no detiene a un algoritmo de minería: cambia su resultado en silencio. La limpieza unifica valores; el suavizado reduce ruido; la normalización equilibra escalas; la correlación y la $\chi^2$ detectan redundancia. La discretización por entropía elige cortes que separan las clases, y el muestreo estratificado protege a las poco comunes.
+
+\needspace{8\baselineskip}
+\section{Ejercicios}
+\subsection*{A mano}
+\begin{enumerate}
+\item Suavice por medias y por fronteras los valores 5, 7, 12, 16, 20, 21, 26, 30 y 43 con tres grupos de igual tamaño.
+\item Normalice el valor 75 con mín-máx, puntuación $z$ y escala decimal, si el mínimo es 15, el máximo 95, la media 55 y la desviación estándar 20.
+\item En una tabla de $2\times2$ con renglones (30, 10) y (20, 40), calcule los esperados, la $\chi^2$ y la V de Cramér.
+\item Los valores 1, 2, 3, 4, 5 y 6 tienen clases N, N, N, S, S y N. Calcule la entropía inicial y la ganancia de los cortes en 3.5 y 5.5. ¿Cuál conviene?
+\item De 10\,000 expedientes, 200 son positivos. ¿Cuántos positivos tendría una muestra estratificada de 500? En una muestra simple del mismo tamaño, ¿cuál es el valor esperado y la desviación estándar?
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Agregue abreviaturas (``pan dlce'') a los datos y corríjalas con \texttt{difflib.get\_close\_matches}.
+\item Repita la minería con 5\,\%, 10\,\% y 20\,\% de nombres erróneos. Grafique el número de reglas recuperadas.
+\item Aplique la discretización por entropía de manera recursiva hasta obtener cuatro intervalos.
+\item Programe ChiMerge y compare sus cortes con los del ejercicio anterior.
+\item Compare K-Means del capítulo~1 con los datos sin normalizar, con mín-máx y con puntuación $z$.
+\end{enumerate}
+\material{02\_preparar\_los\_datos\_para\_la\_mineria.ipynb}

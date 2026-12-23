@@ -1,0 +1,134 @@
+\chapter{Bodegas de datos y análisis OLAP}
+\begin{objetivos}
+\item Distinguir un sistema operativo de una bodega de datos.
+\item Diseñar un esquema de estrella y aplicarle las operaciones OLAP.
+\item Clasificar una medida como distributiva, algebraica u holística y saber cómo se agrega.
+\item Usar un índice de mapa de bits.
+\item Explicar cómo se combina OLAP con la minería de datos.
+\end{objetivos}
+
+\begin{nota}
+Este capítulo reúne lo necesario para el cómputo de cubos del capítulo~4. La arquitectura, el modelado y la carga de bodegas se tratan en los capítulos 15 a 18 de \emph{Ciencia de Datos con Python}~\cite{jimenezcd}.
+\end{nota}
+
+\section{Operar y analizar}
+La base de datos de la caja registra ventas; debe responder en milisegundos y no perder ninguna. Quien analiza hace otro tipo de preguntas: recorre millones de renglones, compara años y casi nunca modifica nada. Mezclar ambos usos perjudica a los dos.
+
+\begin{ideaclave}
+Una \textbf{bodega de datos} es una colección de datos orientada a temas, integrada, variante en el tiempo y no volátil, que apoya la toma de decisiones~\cite{inmon}.
+\end{ideaclave}
+
+\begin{table}[htbp]\centering\small
+\caption{Sistemas operativos (OLTP) y analíticos (OLAP).}
+\begin{tabularx}{\linewidth}{lYY}\toprule
+ & OLTP & OLAP\\\midrule
+Uso & Operación diaria & Análisis y decisiones\\
+Contenido & Estado actual, detallado & Historia, integrada y resumida\\
+Operación típica & Insertar o consultar pocos registros & Agregar millones de registros\\
+Diseño & Normalizado, por aplicación & Estrella, por tema\\
+Quién lo usa & Cajeros, sistemas & Analistas, directivos\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{El modelo multidimensional}
+Los datos se organizan en \textbf{hechos}, que se miden (importe, cantidad), y \textbf{dimensiones}, que dan contexto (cuándo, dónde, qué). En un \textbf{esquema de estrella}~\cite{kimball}, una tabla central de hechos apunta a una tabla por dimensión (figura~\ref{fig:estrella}). Si las dimensiones se normalizan en varias tablas, por ejemplo, separando categoría y departamento, se llama \emph{copo de nieve}; si varias tablas de hechos comparten dimensiones, \emph{constelación}.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.92\linewidth]{figuras/f03_estrella}\caption{Esquema de estrella de la tienda. El ticket se guarda en los hechos porque no tiene atributos propios.}\label{fig:estrella}\end{figure}
+
+La primera decisión de diseño es la \emph{granularidad}: qué representa un renglón de hechos. Aquí es un producto dentro de un ticket. Lo que no se guarda a ese nivel no se puede recuperar después.
+
+\cod{03_estrella}{Construcción de la estrella con DuckDB, una base de datos analítica que trabaja dentro de Python.}
+
+\section{Operaciones OLAP}
+\begin{itemize}
+\item \textbf{Enrollar} (\emph{roll-up}): resumir, al subir en una jerarquía (día a mes) o al quitar una dimensión.
+\item \textbf{Desglosar} (\emph{drill-down}): lo contrario; requiere tener el detalle.
+\item \textbf{Rebanar} (\emph{slice}): fijar un valor de una dimensión.
+\item \textbf{Cortar un dado} (\emph{dice}): restringir varias dimensiones a la vez.
+\item \textbf{Pivotar}: cambiar qué dimensión va en renglones y cuál en columnas.
+\end{itemize}
+
+SQL incluye \texttt{ROLLUP}, que calcula los subtotales de una jerarquía, y \texttt{CUBE}, que calcula los de \emph{todas} las combinaciones~\cite{gray}.
+
+\cod{03_rollup}{Subtotales por departamento y mes.}
+\cod{03_operaciones}{Pivotar, rebanar, cortar un dado y desglosar.}
+
+Los renglones ``todos'' son los subtotales. Hogar vende más que lácteos; al desglosarlo se ve que más de la mitad proviene de la categoría bebé.
+
+\section{No todas las medidas se suman}
+Para calcular rápido los totales a partir de subtotales, importa el tipo de medida:
+
+\begin{table}[htbp]\centering\small
+\caption{Tipos de medidas según cómo se agregan.}
+\begin{tabularx}{\linewidth}{lYl}\toprule
+Tipo & Cómo se obtiene el total & Ejemplos\\\midrule
+Distributiva & Con la misma función, o una igual de simple, sobre los subtotales & suma, conteo, mínimo, máximo\\
+Algebraica & Con un número fijo de medidas distributivas & media, desviación estándar\\
+Holística & Se necesitan los datos completos & mediana, moda, conteo de distintos\\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{amano}
+Centro tuvo 3 tickets con media de \$100; Coyoacán, 1 ticket de \$300. Promediar las medias da $(100+300)/2=200$, que es incorrecto. La media verdadera usa la suma y el conteo, que sí son distributivos:
+\[
+\frac{3\times100+1\times300}{3+1}=\frac{600}{4}=150.
+\]
+Por eso un cubo que ofrece medias debe guardar sumas y conteos.
+\end{amano}
+
+\cod{03_medidas}{La media se reconstruye con sumas y conteos; la mediana, no.}
+\cod{03_doble}{Los tickets distintos no se suman entre productos.}
+
+\begin{interpretacion}La suma de tickets por producto da 17\,256, más de cuatro veces los 4\,000 que existen, porque un ticket con cinco productos se cuenta cinco veces. Es un error común en tableros: el conteo de distintos es holístico, y sumar sus subtotales infla el total sin que aparezca ningún aviso.\end{interpretacion}
+
+\section{Cómo se responde rápido}
+Hay dos recursos principales. El primero es \textbf{materializar}: guardar de antemano algunos agregados. Guardarlos todos ocupa demasiado; no guardar ninguno es lento. La elección de cuáles guardar puede hacerse con un método voraz que elige en cada paso el agregado con mayor beneficio~\cite{hru}. El segundo son los \textbf{índices}. Un índice de \emph{mapa de bits} guarda, por cada valor de un atributo, un bit por renglón.
+
+\begin{amano}
+Seis renglones, con sucursal (C: Centro, Y: Coyoacán, L: Lindavista) y departamento (H: hogar, L: lácteos, F: frescos):
+\begin{center}\small
+\begin{tabular}{lcccccc}\toprule
+Renglón & 1 & 2 & 3 & 4 & 5 & 6\\
+Sucursal & C & Y & C & L & Y & C\\
+Departamento & H & L & H & F & H & L\\\midrule
+Coyoacán & 0 & 1 & 0 & 0 & 1 & 0\\
+hogar & 1 & 0 & 1 & 0 & 1 & 0\\
+\textbf{Y lógico} & 0 & 0 & 0 & 0 & \textbf{1} & 0\\\bottomrule
+\end{tabular}\end{center}
+La consulta ``hogar en Coyoacán'' se resuelve con una operación de bits: solo el renglón 5.
+\end{amano}
+
+\cod{03_bitmap}{Índice de mapa de bits con enteros de Python.}
+
+Los mapas de bits convienen en atributos con pocos valores, como la sucursal. Es la misma idea que hace rápido a Eclat (capítulo~6): los tickets de un producto son un mapa de bits.
+
+\section{De OLAP a la minería}
+En OLAP, el usuario propone la consulta y el sistema la calcula. En la minería, el sistema propone los patrones. Se complementan: la bodega entrega datos ya integrados y limpios, y las operaciones OLAP permiten elegir la porción y el nivel donde minar, por ejemplo, reglas por categoría en los fines de semana de una sucursal. Al revés, la minería señala en qué parte del cubo vale la pena mirar, como se verá en la sección~\ref{sec:excepciones}.
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Promediar promedios o sumar conteos de distintos.
+\item Definir la granularidad demasiado gruesa para ahorrar espacio.
+\item Comparar meses incompletos: marzo empieza el día 2 en estos datos.
+\item Unir los hechos con una dimensión que tiene claves repetidas, lo que duplica los importes.
+\end{itemize}
+
+\section{Resumen}
+Una bodega integra la historia de una organización para analizarla. El esquema de estrella separa hechos y dimensiones, y OLAP los resume, desglosa y filtra. Las medidas distributivas y algebraicas se agregan desde subtotales; las holísticas, no. La materialización y los mapas de bits aceleran las consultas.
+
+\needspace{8\baselineskip}
+\section{Ejercicios}
+\subsection*{A mano}
+\begin{enumerate}
+\item Clasifique cada medida: (a) máximo; (b) moda; (c) varianza; (d) importe total; (e) clientes distintos; (f) rango.
+\item Indique qué operación OLAP se usa: (a) de ventas por mes a ventas por día; (b) solo la sucursal Centro; (c) de producto a categoría; (d) abril y mayo, en Centro, de la categoría pan.
+\item Tres sucursales tienen 200, 300 y 500 tickets, con importes medios de \$250, \$300 y \$280. Calcule el importe medio total y compárelo con el promedio de las medias.
+\item Con los seis renglones del ejemplo de mapa de bits, escriba los mapas de Centro, lácteos y hogar, y resuelva ``Centro y (hogar o lácteos)''.
+\item Diseñe un esquema de estrella para las consultas de una clínica escolar: granularidad, hechos, tres dimensiones y una jerarquía.
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Agregue la forma de pago como dimensión y calcule el importe por sucursal y forma de pago con \texttt{GROUP BY CUBE}.
+\item Calcule la desviación estándar del importe por ticket de toda la cadena a partir de los conteos, las sumas y las sumas de cuadrados de cada sucursal.
+\item Obtenga las reglas de asociación entre categorías solo para los fines de semana.
+\item Compare el tiempo de una consulta con filtro de pandas y con mapas de bits al repetir los datos 100 veces.
+\end{enumerate}
+\material{03\_bodegas\_de\_datos\_y\_analisis\_olap.ipynb}

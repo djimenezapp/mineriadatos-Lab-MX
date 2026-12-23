@@ -1,0 +1,14 @@
+\begin{codigo}
+no_cerradas = set()
+for celda, n in cubo.items():
+    for i in range(6):
+        if celda[i] != "*":
+            padre = celda[:i] + ("*",) + celda[i + 1:]
+            if cubo[padre] == n:
+                no_cerradas.add(padre)
+print(f"Celdas: {len(cubo):,}   cerradas: {len(cubo) - len(no_cerradas):,} "
+      f"({1 - len(no_cerradas) / len(cubo):.0%})")
+\end{codigo}
+\begin{salida}
+Celdas: 51,771   cerradas: 22,985 (44%)
+\end{salida}

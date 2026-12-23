@@ -1,0 +1,27 @@
+\begin{codigo}
+from scipy.stats import chi2_contingency
+ventas["importe"] = ventas.precio * ventas.cantidad
+t = ventas.groupby("ticket").agg(fecha=("fecha", "first"), hora=("hora", "first"),
+        sucursal=("sucursal", "first"), pago=("pago", "first"),
+        productos=("producto", "size"), piezas=("cantidad", "sum"), importe=("importe", "sum"))
+t = t[t.piezas / t.productos <= 5]                    # sin compras de mayoreo (capítulo 1)
+print(t[["productos", "piezas", "importe", "hora"]].corr().round(2).to_string())
+tabla = pd.crosstab(t.sucursal, t.pago)
+chi, p, gl, _ = chi2_contingency(tabla)
+print(tabla.to_string())
+print(f"chi2 = {chi:.1f}, grados de libertad = {gl}, p = {p:.1e}, "
+      f"V de Cramér = {np.sqrt(chi / tabla.to_numpy().sum()):.2f}")
+\end{codigo}
+\begin{salida}
+           productos  piezas  importe  hora
+productos       1.00    0.92     0.77 -0.12
+piezas          0.92    1.00     0.83 -0.12
+importe         0.77    0.83     1.00 -0.05
+hora           -0.12   -0.12    -0.05  1.00
+pago        efectivo  tarjeta
+sucursal                     
+Centro          1015      766
+Coyoacán         452      449
+Lindavista       777      524
+chi2 = 20.3, grados de libertad = 2, p = 3.9e-05, V de Cramér = 0.07
+\end{salida}

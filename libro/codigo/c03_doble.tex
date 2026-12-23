@@ -1,0 +1,9 @@
+\begin{codigo}
+suma_mal = db.execute("""SELECT sum(n) FROM (SELECT id_producto, count(DISTINCT ticket) AS n
+                     FROM hechos GROUP BY id_producto)""").fetchone()[0]
+bien = db.execute("SELECT count(DISTINCT ticket) FROM hechos").fetchone()[0]
+print(f"Suma de tickets por producto: {suma_mal}   tickets distintos: {bien}")
+\end{codigo}
+\begin{salida}
+Suma de tickets por producto: 17256   tickets distintos: 4000
+\end{salida}

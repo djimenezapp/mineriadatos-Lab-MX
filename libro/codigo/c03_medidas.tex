@@ -1,0 +1,17 @@
+\begin{codigo}
+tk = cubo.groupby(["sucursal", "ticket"]).importe.sum().reset_index()
+r = tk.groupby("sucursal").importe.agg(["count", "sum", "mean", "median"])
+print(r.round(1).to_string())
+print(f"Media total: {tk.importe.mean():.1f}   suma de sumas / suma de conteos: "
+      f"{r['sum'].sum() / r['count'].sum():.1f}   promedio de medias: {r['mean'].mean():.1f}")
+print(f"Mediana total: {tk.importe.median():.1f}   promedio de medianas: {r['median'].mean():.1f}")
+\end{codigo}
+\begin{salida}
+            count     sum   mean  median
+sucursal                                
+Centro       1790  584898  326.8   257.0
+Coyoacán      902  268828  298.0   247.0
+Lindavista   1308  395783  302.6   247.0
+Media total: 312.4   suma de sumas / suma de conteos: 312.4   promedio de medias: 309.1
+Mediana total: 249.0   promedio de medianas: 250.3
+\end{salida}

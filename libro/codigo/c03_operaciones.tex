@@ -1,0 +1,27 @@
+\begin{codigo}
+cubo = db.execute("""SELECT * FROM hechos JOIN dim_producto USING (id_producto)
+                 JOIN dim_sucursal USING (id_sucursal) JOIN dim_fecha USING (id_fecha)""").df()
+base = cubo.pivot_table(index="departamento", columns="sucursal", values="importe", aggfunc="sum")
+print("Departamento por sucursal:\n" + base.to_string())
+rebanada = cubo[cubo.mes == 4]                                       # slice: una dimensión
+print("\nRebanada (abril), total:", rebanada.importe.sum())
+dado = cubo[cubo.mes.isin([4, 5]) & (cubo.sucursal == "Centro") & cubo.finde]     # dice: varias
+print("Dado (abril y mayo, Centro, fin de semana), total:", dado.importe.sum())
+detalle = cubo[cubo.departamento == "hogar"].groupby("categoria").importe.sum()   # drill-down
+print("Detalle de hogar:", detalle.to_dict())
+\end{codigo}
+\begin{salida}
+Departamento por sucursal:
+sucursal                 Centro  Coyoacán  Lindavista
+departamento                                         
+bebidas y botanas         87539     35768       50046
+despensa                  95203     50708       73879
+frescos                  181818     78700      114148
+hogar                     90844     45081       64381
+lácteos                   72050     30800       47237
+panadería y tortillería   57444     27771       46092
+
+Rebanada (abril), total: 400023
+Dado (abril y mayo, Centro, fin de semana), total: 147281
+Detalle de hogar: {'bebé': 116778, 'carbón': 25260, 'limpieza': 58268}
+\end{salida}

@@ -1,0 +1,206 @@
+\chapter{Cómputo de cubos y generalización de datos}
+\begin{objetivos}
+\item Calcular cuántos cuboides y celdas tiene un cubo.
+\item Aprovechar un cuboide ya calculado para obtener otros.
+\item Aplicar a mano y con código el algoritmo BUC para cubos iceberg.
+\item Podar con medidas que no son antimonótonas, como el promedio.
+\item Usar celdas cerradas y fragmentos para reducir un cubo.
+\item Resumir un conjunto con inducción orientada a atributos y comparar clases.
+\end{objetivos}
+
+\section{El tamaño del problema}
+Un \textbf{cubo de datos} contiene los agregados de una tabla para todas las combinaciones de dimensiones. Cada combinación es un \textbf{cuboide}: con sucursal, semana y hora hay ocho, desde el detalle completo (\emph{cuboide base}) hasta el gran total (\emph{ápice}). Forman una retícula, como los conjuntos de artículos del capítulo~5 (figura~\ref{fig:cuboides}).
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\linewidth]{figuras/f04_cuboides}\caption{Los ocho cuboides de tres dimensiones con su número de celdas no vacías. En color, el padre más pequeño desde el que se puede calcular cada uno.}\label{fig:cuboides}\end{figure}
+
+Con $n$ dimensiones hay $2^n$ cuboides. Si la dimensión $i$ tiene una jerarquía de $L_i$ niveles (sin contar ``todos''), el número crece a
+\[
+T=\prod_{i=1}^{n}(L_i+1).
+\]
+
+\begin{amano}
+Fecha (día, mes, trimestre), producto (producto, categoría, departamento) y sucursal (un nivel):
+\[
+T=(3+1)(3+1)(1+1)=32\ \text{cuboides, en lugar de } 2^3=8.
+\]
+Con 10 dimensiones de 4 niveles serían $5^{10}=9\,765\,625$.
+\end{amano}
+
+Una \textbf{celda} es un renglón de algún cuboide. Se escribe con un asterisco donde la dimensión está agregada: (Coyoacán, *, sábado) reúne todas las semanas.
+
+\cod{04_datos}{Seis dimensiones para los tickets.}
+\cod{04_completo}{El cubo completo: cada ticket contribuye a $2^6=64$ celdas.}
+
+\begin{interpretacion}Una tabla de 4\,000 renglones produce 51\,771 celdas, trece veces más, y la mitad tiene un solo ticket: ocupan espacio y no resumen nada. Los datos son \emph{dispersos}: de 65\,520 celdas base posibles solo se ocupan 3\,799. Con más dimensiones el problema empeora.\end{interpretacion}
+
+Hay tres respuestas: calcular el cubo completo con más eficiencia, calcular solo una parte (iceberg o cerradas) o calcular piezas que se combinan al consultar (fragmentos).
+
+\section{Reutilizar lo ya calculado}
+Si la medida es distributiva o algebraica, un cuboide se obtiene de cualquiera de sus padres, sin volver a la tabla. Conviene el que tenga menos celdas: ``sucursal'' se calcula con las 39 celdas de (sucursal, semana) y no con las 45 de (sucursal, hora) ni con los 4\,000 tickets.
+
+\cod{04_padres}{Filas leídas al calcular cada cuboide desde la tabla y desde su padre más pequeño.}
+
+\subsection{Agregación simultánea en arreglos}
+Cuando los datos son densos y las dimensiones pocas, el cubo se guarda como un arreglo dividido en bloques (\emph{chunks}). Al recorrerlos una sola vez se acumulan varios cuboides a la vez~\cite{multiway}. El orden del recorrido decide cuánta memoria se necesita.
+
+\begin{amano}
+Dimensiones $A$, $B$ y $C$ con 10, 100 y 1\,000 valores, cada una dividida en 5 partes; un bloque mide $2\times20\times200$. Se quieren los cuboides $AB$, $AC$ y $BC$.
+
+\textbf{Recorrido con $A$ más rápido, después $B$ y al final $C$.} $BC$ termina una porción cada vez que se completa una fila de $A$, así que solo se conserva un bloque; $AC$ necesita una fila; $AB$, el plano completo:
+\[
+\underbrace{10\times100}_{AB}+\underbrace{10\times200}_{AC}+\underbrace{20\times200}_{BC}=1\,000+2\,000+4\,000=7\,000\ \text{celdas}.
+\]
+\textbf{Recorrido con $C$ más rápido, después $B$ y al final $A$.} Ahora el plano completo es $BC$:
+\[
+\underbrace{100\times1\,000}_{BC}+\underbrace{2\times1\,000}_{AC}+\underbrace{2\times20}_{AB}=102\,040\ \text{celdas}.
+\]
+La regla: recorrer primero la dimensión con menos valores, para que el plano más grande nunca esté completo en memoria.
+\end{amano}
+
+Este método va del detalle hacia el total, por lo que no puede saber de antemano qué celdas grandes serán pequeñas: no poda.
+
+\section{Cubos iceberg y BUC}
+Un \textbf{cubo iceberg} conserva solo las celdas que alcanzan un umbral, por ejemplo, al menos 20 tickets. El conteo es antimonótono: si (Coyoacán, *, *) tiene menos de 20, también cualquier celda más específica dentro de ella. Es la propiedad Apriori, aplicada a celdas.
+
+BUC (\emph{Bottom-Up Computation})~\cite{buc} empieza por el total y va agregando dimensiones:
+\begin{enumerate}
+\item Escribir la celda actual.
+\item Para cada dimensión que sigue en el orden, dividir los registros según su valor.
+\item En cada parte que alcance el umbral, repetir desde el paso 1. Las demás se descartan junto con todas sus especializaciones.
+\end{enumerate}
+
+\begin{amano}
+Cinco tickets y umbral de 2:
+\begin{center}\small
+\begin{tabular}{cccc}\toprule
+Ticket & Sucursal & Día & Pago\\\midrule
+1 & Centro & finde & tarjeta\\
+2 & Centro & finde & tarjeta\\
+3 & Centro & semana & efectivo\\
+4 & Coyoacán & finde & tarjeta\\
+5 & Coyoacán & semana & efectivo\\\bottomrule
+\end{tabular}\end{center}
+\begin{itemize}
+\item Total: 5. Se divide por \textbf{sucursal}: Centro 3, Coyoacán 2.
+\item Dentro de Centro, por día: finde 2 (sigue), semana 1 (\emph{se poda}). Dentro de (Centro, finde), por pago: tarjeta 2.
+\item De regreso en Centro, por pago: tarjeta 2, efectivo 1 (\emph{se poda}).
+\item Dentro de Coyoacán, las cuatro partes tienen 1: todas se podan.
+\item Total por \textbf{día}: finde 3, semana 2. Dentro de finde, por pago: tarjeta 3. Dentro de semana: efectivo 2.
+\item Total por \textbf{pago}: tarjeta 3, efectivo 2.
+\end{itemize}
+Se revisan 17 partes y quedan 12 celdas (con el total) de las 21 del cubo.
+\end{amano}
+
+\cod{04_buc}{BUC desde cero.}
+\cod{04_iceberg}{Cubo iceberg de los tickets según el umbral.}
+
+Con un umbral de 20 se conserva 3.8\,\% del cubo, y BUC revisa 12\,652 partes. La última columna comprueba que el resultado es idéntico a filtrar el cubo completo.
+
+\subsection{El orden de las dimensiones}
+\cod{04_orden}{El mismo cubo con dos órdenes de las dimensiones.}
+
+\begin{interpretacion}Comenzar por las dimensiones con \emph{más} valores (hora, semana) reduce el trabajo a la tercera parte. La hora divide los datos en partes pequeñas que caen pronto bajo el umbral; la forma de pago los divide en dos mitades que no permiten podar nada.\end{interpretacion}
+
+\subsection{Combinar ambas ideas}
+La agregación simultánea comparte cálculos, pero no poda; BUC poda, pero no comparte. \emph{Star-Cubing}~\cite{star} integra las dos: recorre una estructura de árbol que acumula varios cuboides y, a la vez, descarta las ramas que comparten dimensiones por debajo del umbral. Además sustituye por un asterisco los valores que por sí solos no alcanzan el umbral, lo que compacta la tabla.
+
+\section{Celdas cerradas}
+Una celda es \textbf{cerrada} si ninguna celda más específica tiene el mismo conteo. En el ejemplo, (Centro, finde, *) vale 2 y (Centro, finde, tarjeta) también: la primera no es cerrada, porque todos esos tickets se pagaron con tarjeta. Es el mismo concepto que en el capítulo~6 y conserva toda la información: el valor de cualquier celda es el mayor entre las cerradas que son iguales o más específicas~\cite{quotient}.
+
+\cod{04_cerradas}{Celdas cerradas del cubo completo.}
+
+Quedan 44\,\% de las celdas. A diferencia del iceberg, que \emph{pierde} lo pequeño, esta compresión no pierde nada.
+
+\section{Iceberg con promedios}
+Interesan las celdas con al menos 20 tickets e importe medio de \$600 o más. El promedio no es antimonótono: una sucursal puede tener media de \$300 y, dentro de ella, los sábados al mediodía superar \$600. Podar con el promedio perdería respuestas.
+
+La solución es una condición más débil que sí sea antimonótona~\cite{hpdw}: el \textbf{promedio de los $k$ mayores}, donde $k$ es el conteo mínimo. Cualquier celda más específica con al menos $k$ tickets es un subconjunto, y su promedio no puede superar el de los $k$ más grandes.
+
+\begin{amano}
+Una celda tiene importes 50, 40, 30, 10 y 10, con $k=3$ y promedio mínimo de 35. Su media es 28: no cumple. ¿Se puede descartar todo lo que contiene? Los tres mayores promedian $(50+40+30)/3=40\ge35$, así que \emph{no}: podría contener una celda con esos tres. Si el mínimo fuera 45, sí se podaría, porque $40<45$.
+\end{amano}
+
+\cod{04_promedio}{BUC con y sin la cota de los $k$ mayores.}
+
+Se obtienen las mismas 101 celdas al revisar 3\,859 partes en lugar de 12\,652. La estrategia es general: si una condición no permite podar, se busca una cota que sí lo permita y se verifica la condición original en lo que sobreviva.
+
+\section{Muchas dimensiones: fragmentos}
+Con 60 dimensiones hay $2^{60}\approx1.15\times10^{18}$ cuboides. Ni el iceberg más selectivo es viable. Pero una consulta real usa pocas dimensiones a la vez. La idea de los \textbf{fragmentos}~\cite{frag} es dividir las dimensiones en grupos pequeños, calcular el cubo completo de cada grupo y guardar en cada celda la \emph{lista de registros} que contiene. Una consulta que cruza grupos se responde al intersecar listas.
+
+\begin{amano}
+60 dimensiones en grupos de 3 forman 20 fragmentos. Cada uno tiene $2^3-1=7$ cuboides sin contar el total: $20\times7=140$ en vez de $10^{18}$. Cada registro aparece una vez por cuboide, así que las listas suman $140\,n$ elementos: el espacio crece de manera lineal con el número de dimensiones.
+\end{amano}
+
+\cod{04_fragmentos}{Fragmentos de tres dimensiones para una tabla simulada con 60.}
+
+Es, otra vez, el formato vertical de Eclat. El costo se traslada a la consulta: intersecar tres o cuatro listas es rápido; veinte, ya no tanto.
+
+\section{Explorar el cubo guiado por excepciones}\label{sec:excepciones}
+Aunque el cubo esté calculado, nadie puede leer 50\,000 celdas. La \textbf{exploración guiada por descubrimiento}~\cite{sarawagi} señala las que se apartan de lo que predice un modelo sencillo. Con dos dimensiones, el modelo más simple supone independencia; la sorpresa de cada celda se mide con el residuo estandarizado:
+\[
+r=\frac{o-e}{\sqrt e},\qquad e=\frac{\text{total del renglón}\times\text{total de la columna}}{\text{total}}.
+\]
+
+\cod{04_excepciones}{Categorías con mayor y menor residuo en fin de semana.}
+
+\figura[0.86]{f04_excepciones}{Residuos por categoría en fin de semana. En color, los que superan 3 en valor absoluto.}
+
+\begin{interpretacion}Nueve de las 20 categorías superan 3 en valor absoluto. En fin de semana, cerveza, carbón y botana están muy por encima de lo esperado; pan y granos, por debajo. El analista ya no recorre el cubo a ciegas: empieza por esas celdas. El límite de 3 es una convención. Como un ticket aporta a varias categorías, los conteos no son independientes y el residuo se usa aquí para ordenar, no como prueba estadística.\end{interpretacion}
+
+\section{Generalizar para describir}
+¿Cómo son los tickets pagados con tarjeta? Una lista de 1\,756 no es una respuesta. La \textbf{inducción orientada a atributos}~\cite{aoi} sube los datos de nivel hasta que caben en una tabla legible:
+\begin{enumerate}
+\item Seleccionar los registros de interés.
+\item \textbf{Quitar} los atributos con muchos valores y sin jerarquía, como el número de ticket.
+\item \textbf{Generalizar} los que tienen jerarquía: la hora se vuelve franja; el importe, bajo, medio o alto.
+\item Unir los renglones que quedaron iguales y guardar su conteo.
+\item Detenerse al llegar a un número manejable de valores o de renglones.
+\end{enumerate}
+
+\cod{04_induccion}{De 1\,756 tickets a 54 tuplas y a una tabla de seis celdas.}
+
+La diferencia con OLAP es que el proceso decide qué quitar y hasta dónde subir según los datos, y no el usuario paso a paso.
+
+\subsection{Comparar clases}
+Para describir una clase frente a otra se usan dos proporciones sobre la tabla generalizada. El \textbf{peso t} (de \emph{típico}) es la parte de la clase que cae en la tupla. El \textbf{peso d} (de \emph{discriminante}) es la parte de la tupla que pertenece a la clase.
+\[
+t=\frac{\text{tupla en la clase}}{\text{total de la clase}},\qquad
+d=\frac{\text{tupla en la clase}}{\text{tupla en todas las clases}}.
+\]
+
+\cod{04_pesos}{Pesos t y d del importe para el pago con tarjeta.}
+
+\begin{interpretacion}El importe medio es el más \emph{típico} de los pagos con tarjeta ($t=0.47$), pero no los distingue: solo 41\,\% de los tickets de ese importe se pagan así. El importe alto es casi igual de típico ($0.43$) y además discrimina ($d=0.80$). En lenguaje de reglas, el peso d es la confianza de ``importe alto $\Rightarrow$ tarjeta'', y el peso t, la de la regla inversa.\end{interpretacion}
+
+\section{Errores frecuentes}
+\begin{itemize}
+\item Calcular el cubo completo ``por si acaso'' cuando la mayoría de sus celdas tiene un registro.
+\item Podar con el promedio, o con cualquier medida que no sea antimonótona.
+\item Confundir una celda ausente en un iceberg con una celda en cero: puede tener 19 tickets.
+\item Dar por importante una excepción sin ver cuántos casos la forman.
+\item Describir una clase solo con lo típico, sin comprobar si también es típico de las demás.
+\end{itemize}
+
+\section{Resumen}
+El número de cuboides crece de manera exponencial con las dimensiones. Los cuboides se calculan desde su padre más pequeño o varios a la vez. BUC obtiene cubos iceberg con la propiedad Apriori y funciona mejor si comienza por las dimensiones con más valores. Las medidas no antimonótonas requieren una cota. Las celdas cerradas comprimen sin pérdida, y los fragmentos permiten trabajar con decenas de dimensiones. Los residuos indican dónde mirar, y la inducción orientada a atributos resume y compara clases.
+
+\needspace{8\baselineskip}
+\section{Ejercicios}
+\subsection*{A mano}
+\begin{enumerate}
+\item ¿Cuántos cuboides tiene un cubo con tiempo (4 niveles), lugar (3 niveles) y servicio (2 niveles)? ¿Y sin jerarquías?
+\item Una tabla tiene los registros $(a_1,b_1,c_1)$, $(a_1,b_2,c_1)$ y $(a_2,b_1,c_2)$. ¿Cuántas celdas no vacías tiene el cubo? Aplique BUC con umbral de 2.
+\item Encuentre las celdas cerradas del cubo del ejercicio anterior.
+\item Repita el ejemplo de memoria con dimensiones de 20, 200 y 2\,000 valores divididas en 4 partes. Calcule el mejor y el peor de los dos recorridos.
+\item Una celda tiene importes 90, 80, 40, 20 y 10. Con $k=2$ y promedio mínimo de 70, ¿cumple la condición? ¿Se puede podar? ¿Y con un mínimo de 90?
+\item En una escuela, 60 de 200 alumnas y 40 de 300 alumnos eligieron un taller. Tome como clase a quienes lo eligieron y calcule los pesos t y d de ``alumna''. Escriba la conclusión en una frase.
+\end{enumerate}
+\subsection*{Con código}
+\begin{enumerate}
+\item Modifique BUC para que calcule además la suma del importe y muestre las diez celdas con mayor importe medio y al menos 30 tickets.
+\item Mida cómo crecen las celdas del cubo completo al agregar una por una las seis dimensiones.
+\item Verifique que el conteo de cualquier celda se puede recuperar solo con las cerradas.
+\item Repita los fragmentos con grupos de 2, 3 y 4 dimensiones. Compare las celdas guardadas y el tiempo de una consulta con cuatro dimensiones.
+\item Busque excepciones en el cubo de categoría y sucursal. ¿Hay alguna con residuo mayor que 3? ¿Lo esperaba, si los datos se simularon sin diferencias de surtido entre sucursales?
+\end{enumerate}
+\material{04\_computo\_de\_cubos\_y\_generalizacion\_de\_datos.ipynb}

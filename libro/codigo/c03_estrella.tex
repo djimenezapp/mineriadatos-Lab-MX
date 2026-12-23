@@ -1,0 +1,33 @@
+\begin{codigo}
+import pathlib
+import duckdb
+import pandas as pd
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+v = pd.read_csv(ruta if ruta.exists() else URL, parse_dates=["fecha"])
+db = duckdb.connect()
+db.execute("""
+CREATE TABLE dim_producto AS
+  SELECT row_number() OVER (ORDER BY producto) AS id_producto, * FROM
+  (SELECT DISTINCT producto, categoria, departamento, precio FROM v);
+CREATE TABLE dim_sucursal AS
+  SELECT row_number() OVER (ORDER BY sucursal) AS id_sucursal, sucursal FROM
+  (SELECT DISTINCT sucursal FROM v);
+CREATE TABLE dim_fecha AS
+  SELECT DISTINCT CAST(strftime(fecha, '%Y%m%d') AS INT) AS id_fecha, fecha,
+         month(fecha) AS mes, isodow(fecha) >= 6 AS finde FROM v;
+CREATE TABLE hechos AS
+  SELECT CAST(strftime(v.fecha, '%Y%m%d') AS INT) AS id_fecha, id_producto, id_sucursal,
+         ticket, cantidad, cantidad * v.precio AS importe
+  FROM v JOIN dim_producto USING (producto) JOIN dim_sucursal USING (sucursal);
+""")
+for tabla in ["hechos", "dim_producto", "dim_sucursal", "dim_fecha"]:
+    print(f"{tabla:13s} {db.execute(f'SELECT count(*) FROM {tabla}').fetchone()[0]:6d} renglones")
+\end{codigo}
+\begin{salida}
+hechos         17256 renglones
+dim_producto      32 renglones
+dim_sucursal       3 renglones
+dim_fecha         91 renglones
+\end{salida}

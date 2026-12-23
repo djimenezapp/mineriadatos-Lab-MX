@@ -1,0 +1,30 @@
+\begin{codigo}
+def H(y):
+    p = np.bincount(y) / len(y)
+    p = p[p > 0]
+    return -(p * np.log2(p)).sum()
+
+def mejor_corte(x, y):
+    orden = np.argsort(x, kind="stable")
+    x, y = np.asarray(x)[orden], np.asarray(y)[orden]
+    mejor = (0.0, None)
+    for i in np.flatnonzero(np.diff(x)) + 1:
+        g = H(y) - (i * H(y[:i]) + (len(y) - i) * H(y[i:])) / len(y)
+        if g > mejor[0]:
+            mejor = (g, (x[i - 1] + x[i]) / 2)
+    return mejor
+
+g, corte = mejor_corte([80, 120, 200, 260, 310, 400, 520, 700], [0, 0, 0, 1, 0, 1, 1, 1])
+print(f"Ejemplo a mano: corte = {corte}, ganancia = {g:.3f}")
+y = (t.pago == "tarjeta").astype(int).to_numpy()
+g, corte = mejor_corte(t.importe, y)
+arriba = t.importe > corte
+print(f"Tickets: corte = ${corte:.1f}, ganancia = {g:.3f}")
+print(f"P(tarjeta | importe <= corte) = {y[~arriba].mean():.2f}   "
+      f"P(tarjeta | importe > corte) = {y[arriba].mean():.2f}")
+\end{codigo}
+\begin{salida}
+Ejemplo a mano: corte = 230.0, ganancia = 0.549
+Tickets: corte = $366.5, ganancia = 0.121
+P(tarjeta | importe <= corte) = 0.31   P(tarjeta | importe > corte) = 0.76
+\end{salida}

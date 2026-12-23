@@ -1,0 +1,17 @@
+\begin{codigo}
+ab = t.assign(día=t["día"].isin(["sá", "do"]).map({True: "finde", False: "semana"}),
+              franja=pd.cut(t.hora, [0, 11, 16, 24], labels=["mañana", "tarde", "noche"]).astype(str))
+ab["importe"] = pd.cut(ab.importe, [0, 150, 400, np.inf], labels=["bajo", "medio", "alto"]).astype(str)
+ab = ab.drop(columns=["semana", "hora", "productos"])
+rel = ab[ab.pago == "tarjeta"].groupby(["sucursal", "día", "franja", "importe"]).size()
+print(f"{(ab.pago == 'tarjeta').sum()} tickets con tarjeta en {len(rel)} tuplas generalizadas")
+rel2 = ab[ab.pago == "tarjeta"].groupby(["día", "importe"]).size()
+print((100 * rel2 / rel2.sum()).round(1).unstack()[["bajo", "medio", "alto"]].to_string())
+\end{codigo}
+\begin{salida}
+1756 tickets con tarjeta en 54 tuplas generalizadas
+importe  bajo  medio  alto
+día                       
+finde     2.1   11.8  16.7
+semana    8.4   34.9  26.0
+\end{salida}

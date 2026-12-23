@@ -1,0 +1,19 @@
+\begin{codigo}
+dep = v.assign(día=v.fecha.dt.dayofweek.map(lambda x: "finde" if x >= 5 else "semana"))
+O = dep.pivot_table(index="categoria", columns="día", values="ticket", aggfunc="nunique")
+E = np.outer(O.sum(axis=1), O.sum()) / O.to_numpy().sum()
+Z = (O - E) / np.sqrt(E)
+r = pd.DataFrame({"observado": O["finde"], "esperado": E[:, 0].round(1), "residuo": Z["finde"].round(1)})
+r = r.sort_values("residuo")
+print(pd.concat([r.tail(3)[::-1], r.head(3)]).to_string())
+\end{codigo}
+\begin{salida}
+           observado  esperado  residuo
+categoria                              
+cerveza          303     176.6      9.5
+carbón           169      89.5      8.4
+botana           229     162.2      5.2
+pan              311     405.8     -4.7
+granos           316     390.3     -3.8
+café             115     156.2     -3.3
+\end{salida}

@@ -1,0 +1,12 @@
+\begin{codigo}
+c = s.drop_duplicates().copy()
+clave = lambda x: x.str.strip().str.lower().str.translate(quitar)
+nombre = {clave(pd.Series([p]))[0]: p for p in ventas["producto"].unique()}   # catálogo
+c["producto"] = clave(c["producto"]).map(nombre)
+c["precio"] = c.precio.fillna(c.groupby("producto").precio.transform("median"))
+print(f"Renglones: {len(c)}   productos: {c['producto'].nunique()}   "
+      f"faltantes: {c.isna().sum().sum()}")
+\end{codigo}
+\begin{salida}
+Renglones: 17256   productos: 32   faltantes: 0
+\end{salida}

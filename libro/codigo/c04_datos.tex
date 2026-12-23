@@ -1,0 +1,28 @@
+\begin{codigo}
+import pathlib
+from collections import defaultdict
+from itertools import combinations
+import numpy as np
+import pandas as pd
+ruta = pathlib.Path("../../datos/tickets_abarrotes.csv")
+URL = ("https://raw.githubusercontent.com/djimenezapp/mineriadatos-Lab-MX/"
+       "main/datos/tickets_abarrotes.csv")
+v = pd.read_csv(ruta if ruta.exists() else URL, parse_dates=["fecha"])
+v["importe"] = v.precio * v.cantidad
+g = v.groupby("ticket")
+t = pd.DataFrame({
+    "sucursal": g.sucursal.first(), "semana": g.fecha.first().dt.isocalendar().week.astype(int),
+    "día": g.fecha.first().dt.dayofweek.map(dict(enumerate(["lu", "ma", "mi", "ju", "vi", "sá", "do"]))),
+    "hora": g.hora.first(), "pago": g.pago.first(),
+    "productos": g.size().clip(upper=8), "importe": g.importe.sum()})
+dims = ["sucursal", "semana", "día", "hora", "pago", "productos"]
+card = t[dims].nunique()
+print(card.to_dict())
+print(f"Celdas base posibles: {card.prod():,}   ocupadas: {len(t.groupby(dims)):,}")
+print(f"Celdas posibles del cubo completo: {(card + 1).prod():,}")
+\end{codigo}
+\begin{salida}
+{'sucursal': 3, 'semana': 13, 'día': 7, 'hora': 15, 'pago': 2, 'productos': 8}
+Celdas base posibles: 65,520   ocupadas: 3,799
+Celdas posibles del cubo completo: 193,536
+\end{salida}

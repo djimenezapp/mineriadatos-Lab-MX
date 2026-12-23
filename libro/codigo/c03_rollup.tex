@@ -1,0 +1,21 @@
+\begin{codigo}
+print(db.execute("""
+  SELECT coalesce(departamento, 'TODOS') AS departamento,
+         coalesce(CAST(mes AS VARCHAR), 'todos') AS mes, sum(importe) AS importe
+  FROM hechos JOIN dim_producto USING (id_producto) JOIN dim_fecha USING (id_fecha)
+  WHERE departamento IN ('lácteos', 'hogar')
+  GROUP BY ROLLUP (departamento, mes)
+  ORDER BY departamento, mes""").df().to_string(index=False))
+\end{codigo}
+\begin{salida}
+departamento   mes  importe
+       TODOS todos 350393.0
+       hogar     3  70929.0
+       hogar     4  56306.0
+       hogar     5  73071.0
+       hogar todos 200306.0
+     lácteos     3  48155.0
+     lácteos     4  49835.0
+     lácteos     5  52097.0
+     lácteos todos 150087.0
+\end{salida}

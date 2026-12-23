@@ -1,0 +1,16 @@
+\begin{codigo}
+t["grande"] = t.importe > 800                          # clase poco común
+real = t.grande.mean()
+simple, estrat = [], []
+for i in range(500):
+    simple.append(t.grande.sample(200, random_state=i).mean())
+    estrat.append(t.groupby("grande").sample(frac=0.05, random_state=i).grande.mean())
+print(f"Proporción real: {real:.4f} ({t.grande.sum()} de {len(t)})")
+for nombre_m, v in [("simple", simple), ("estratificado", estrat)]:
+    print(f"{nombre_m:14s} mínimo = {min(v):.4f}  máximo = {max(v):.4f}  desv. est. = {np.std(v):.4f}")
+\end{codigo}
+\begin{salida}
+Proporción real: 0.0254 (101 de 3983)
+simple         mínimo = 0.0000  máximo = 0.0650  desv. est. = 0.0105
+estratificado  mínimo = 0.0251  máximo = 0.0251  desv. est. = 0.0000
+\end{salida}

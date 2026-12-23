@@ -1,0 +1,10 @@
+\begin{codigo}
+for nombre, orden in [("de mayor a menor cardinalidad", card.sort_values(ascending=False).index),
+                      ("de menor a mayor cardinalidad", card.sort_values().index)]:
+    fs = list(t[list(orden)].itertuples(index=False, name=None))
+    print(f"{nombre}: {buc(fs, 6, 20)[1]:,} particiones revisadas")
+\end{codigo}
+\begin{salida}
+de mayor a menor cardinalidad: 7,286 particiones revisadas
+de menor a mayor cardinalidad: 21,662 particiones revisadas
+\end{salida}

@@ -1,0 +1,13 @@
+\begin{codigo}
+n = pd.crosstab(ab.importe, ab.pago).loc[["bajo", "medio", "alto"]]
+P = pd.DataFrame({"tarjeta": n.tarjeta, "efectivo": n.efectivo,
+                  "peso t (tarjeta)": n.tarjeta / n.tarjeta.sum(), "peso d (tarjeta)": n.tarjeta / n.sum(axis=1)})
+print(P.round(2).to_string())
+\end{codigo}
+\begin{salida}
+         tarjeta  efectivo  peso t (tarjeta)  peso d (tarjeta)
+importe                                                       
+bajo         185       861              0.11              0.18
+medio        821      1193              0.47              0.41
+alto         750       190              0.43              0.80
+\end{salida}
